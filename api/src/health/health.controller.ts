@@ -1,0 +1,45 @@
+import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import { HealthCheck, HealthCheckService, type HealthCheckResult } from '@nestjs/terminus';
+import { DatabaseHealthIndicator } from './database.health.js';
+
+// Outside the /api/v1 prefix (see configureApp), so probes don't depend on the API version.
+@Controller()
+export class HealthController {
+  constructor(
+    private readonly health: HealthCheckService,
+    private readonly database: DatabaseHealthIndicator,
+  ) {}
+
+  /** Liveness: the process is up. Never touches dependencies: restarting doesn't fix a database. */
+  @Get('health')
+  live() {
+    return { status: 'ok' };
+  }
+
+  /** Readiness: the API can serve requests. 503 while the database is unreachable or during shutdown. */
+  @Get('ready')
+  @HealthCheck()
+  async ready() {
+    try {
+      return await this.health.check([() => this.database.isHealthy()]);
+    } catch (error) {
+      if (error instanceof ServiceUnavailableException) {
+        throw notReady(error.getResponse() as HealthCheckResult);
+      }
+      throw error;
+    }
+  }
+}
+
+// Keeps the standard error shape but says which check failed ("database: down").
+// Only check names and statuses: driver messages can contain hosts or credentials.
+function notReady(result: HealthCheckResult): ServiceUnavailableException {
+  const failed = Object.entries(result.error ?? {}).map(
+    ([name, check]) => `${name}: ${check?.status ?? 'down'}`,
+  );
+  return new ServiceUnavailableException({
+    message: result.status === 'shutting_down' ? 'Shutting down' : 'Not ready',
+    code: 'NOT_READY',
+    details: failed,
+  });
+}
