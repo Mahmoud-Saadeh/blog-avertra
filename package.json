@@ -1,0 +1,35 @@
+{
+  "name": "blog-avertra",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "shared",
+    "api",
+    "web"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @blog/shared",
+    "build": "npm run build:shared && npm run build -w @blog/api && npm run build -w @blog/web",
+    "dev:shared": "npm run dev -w @blog/shared",
+    "dev:api": "npm run start:dev -w @blog/api",
+    "dev:web": "npm run dev -w @blog/web",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:cov": "npm run test:cov --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^16.2.0",
+    "prettier": "^3.6.0"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,json,md,yml,yaml,css}": "prettier --write"
+  }
+}
