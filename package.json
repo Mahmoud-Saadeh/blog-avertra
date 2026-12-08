@@ -20,6 +20,11 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:cov": "npm run test:cov --workspaces --if-present",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f db",
+    "db:migrate": "npm run prisma:migrate -w @blog/api",
+    "db:studio": "npm run prisma:studio -w @blog/api",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"
@@ -31,5 +36,9 @@
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,json,md,yml,yaml,css}": "prettier --write"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.10.1": true,
+    "prisma@7.10.1": true
   }
 }

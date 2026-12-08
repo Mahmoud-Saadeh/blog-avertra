@@ -1,0 +1,13 @@
+// Generator and datasource only. Each feature adds its own models in a
+// separate file in this folder (user.prisma, post.prisma, ...).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
