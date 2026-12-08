@@ -9,6 +9,8 @@ const valid = {
   POSTGRES_DB: 'blog',
   DB_HOST: 'localhost',
   DB_PORT: '5433',
+  WEB_ORIGIN: 'http://localhost:3000',
+  TRUST_PROXY_HOPS: '1',
 };
 
 const errorsFor = (input: Record<string, unknown>) => {
@@ -21,6 +23,7 @@ describe('envSchema', () => {
     const env = envSchema.parse(valid);
     expect(env.PORT).toBe(4000);
     expect(env.DB_PORT).toBe(5433);
+    expect(env.TRUST_PROXY_HOPS).toBe(1);
   });
 
   it('has no defaults: every missing variable is reported', () => {
@@ -32,7 +35,9 @@ describe('envSchema', () => {
         'DB_HOST: is required',
         'DB_PORT: is required',
         'PORT: is required',
-        'NODE_ENV: must be one of: development, test, production',
+        'WEB_ORIGIN: is required',
+        'TRUST_PROXY_HOPS: is required',
+        'NODE_ENV: must be one of: development, production',
       ]),
     );
   });
@@ -50,7 +55,23 @@ describe('envSchema', () => {
 
   it('rejects an unknown NODE_ENV', () => {
     expect(errorsFor({ ...valid, NODE_ENV: 'staging' })).toEqual([
-      'NODE_ENV: must be one of: development, test, production',
+      'NODE_ENV: must be one of: development, production',
+    ]);
+  });
+
+  it('accepts 0 proxy hops and rejects negative or fractional values', () => {
+    expect(errorsFor({ ...valid, TRUST_PROXY_HOPS: '0' })).toEqual([]);
+    expect(errorsFor({ ...valid, TRUST_PROXY_HOPS: '-1' })).toHaveLength(1);
+    expect(errorsFor({ ...valid, TRUST_PROXY_HOPS: '1.5' })).toHaveLength(1);
+  });
+
+  it('requires WEB_ORIGIN to be a bare http(s) origin', () => {
+    expect(errorsFor({ ...valid, WEB_ORIGIN: 'https://blog.example.com' })).toEqual([]);
+    expect(errorsFor({ ...valid, WEB_ORIGIN: 'http://localhost:3000/' })).toEqual([
+      'WEB_ORIGIN: must be an origin only (no path or trailing slash), e.g. http://localhost:3000',
+    ]);
+    expect(errorsFor({ ...valid, WEB_ORIGIN: 'localhost:3000' })).toEqual([
+      'WEB_ORIGIN: must be an http(s) URL',
     ]);
   });
 });

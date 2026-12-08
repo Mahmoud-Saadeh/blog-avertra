@@ -17,6 +17,23 @@ const port = () =>
     .transform(Number)
     .pipe(z.number().int().min(1, 'must be a port number').max(65_535, 'must be a port number'));
 
+const nonNegativeInt = () =>
+  requiredString()
+    .regex(/^\d+$/, 'must be a whole number (0 or more)')
+    .transform(Number)
+    .pipe(z.number().int().min(0));
+
+// An origin is scheme + host (+ port) with nothing after it, e.g. http://localhost:3000.
+const origin = () =>
+  requiredString().pipe(
+    z
+      .url({ protocol: /^https?$/, error: 'must be an http(s) URL', abort: true })
+      .refine((value) => {
+        const url = new URL(value);
+        return url.origin === value;
+      }, 'must be an origin only (no path or trailing slash), e.g. http://localhost:3000'),
+  );
+
 export const databaseEnvSchema = z.object({
   POSTGRES_USER: requiredString(),
   POSTGRES_PASSWORD: requiredString(),
@@ -30,6 +47,11 @@ export const envSchema = databaseEnvSchema.extend({
     error: 'must be one of: development, production',
   }),
   PORT: port(),
+  // The web app's origin: the only one allowed by CORS.
+  WEB_ORIGIN: origin(),
+  // Reverse proxies in front of the API (Next.js dev rewrite, Caddy in production),
+  // so req.ip is the client's address. 0 when the API is exposed directly.
+  TRUST_PROXY_HOPS: nonNegativeInt(),
 });
 
 export type DatabaseEnv = z.infer<typeof databaseEnvSchema>;
