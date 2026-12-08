@@ -1,8 +1,15 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import {
+  ApiOkResponse,
+  ApiOperation,
+  ApiServiceUnavailableResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { HealthCheck, HealthCheckService, type HealthCheckResult } from '@nestjs/terminus';
 import { DatabaseHealthIndicator } from './database.health.js';
 
 // Outside the /api/v1 prefix (see configureApp), so probes don't depend on the API version.
+@ApiTags('health')
 @Controller()
 export class HealthController {
   constructor(
@@ -12,13 +19,21 @@ export class HealthController {
 
   /** Liveness: the process is up. Never touches dependencies: restarting doesn't fix a database. */
   @Get('health')
+  @ApiOperation({ summary: 'Liveness: the process is up (no dependency checks)' })
+  @ApiOkResponse({ description: '{ "status": "ok" }' })
   live() {
     return { status: 'ok' };
   }
 
   /** Readiness: the API can serve requests. 503 while the database is unreachable or during shutdown. */
   @Get('ready')
-  @HealthCheck()
+  // Terminus would document its own 503 body; ours goes through the exception filter.
+  @HealthCheck({ swaggerDocumentation: false })
+  @ApiOperation({ summary: 'Readiness: the API can serve requests (database reachable)' })
+  @ApiOkResponse({ description: 'All checks are up' })
+  @ApiServiceUnavailableResponse({
+    description: 'A check is down or the app is shutting down; details name the failed checks',
+  })
   async ready() {
     try {
       return await this.health.check([() => this.database.isHealthy()]);

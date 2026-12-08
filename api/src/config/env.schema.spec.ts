@@ -11,6 +11,7 @@ const valid = {
   DB_PORT: '5433',
   WEB_ORIGIN: 'http://localhost:3000',
   TRUST_PROXY_HOPS: '1',
+  DOCS_SECRET: 'TEST_DOCS_SECRET_0123456789abcdefghijklmnop',
 };
 
 const errorsFor = (input: Record<string, unknown>) => {
@@ -37,6 +38,7 @@ describe('envSchema', () => {
         'PORT: is required',
         'WEB_ORIGIN: is required',
         'TRUST_PROXY_HOPS: is required',
+        'DOCS_SECRET: is required',
         'NODE_ENV: must be one of: development, production',
       ]),
     );
@@ -63,6 +65,15 @@ describe('envSchema', () => {
     expect(errorsFor({ ...valid, TRUST_PROXY_HOPS: '0' })).toEqual([]);
     expect(errorsFor({ ...valid, TRUST_PROXY_HOPS: '-1' })).toHaveLength(1);
     expect(errorsFor({ ...valid, TRUST_PROXY_HOPS: '1.5' })).toHaveLength(1);
+  });
+
+  it('requires DOCS_SECRET to be long and URL-safe', () => {
+    expect(errorsFor({ ...valid, DOCS_SECRET: 'short' })).toEqual([
+      'DOCS_SECRET: must be at least 32 characters',
+    ]);
+    expect(errorsFor({ ...valid, DOCS_SECRET: `${'a'.repeat(32)}/../x` })).toEqual([
+      'DOCS_SECRET: must only contain letters, digits, "_" and "-" (URL-safe)',
+    ]);
   });
 
   it('requires WEB_ORIGIN to be a bare http(s) origin', () => {

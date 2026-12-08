@@ -4,6 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import type { Env } from './config/env.schema.js';
+import { setupSwagger } from './swagger.js';
 
 export const API_PREFIX = 'api/v1';
 
@@ -43,6 +44,9 @@ export function configureApp(app: NestExpressApplication): void {
     origin: [config.get('WEB_ORIGIN', { infer: true })],
     credentials: true,
   });
+
+  // After the global prefix: the document reads it to build the route paths.
+  setupSwagger(app, config.get('DOCS_SECRET', { infer: true }));
 
   // SIGTERM runs onModuleDestroy (closing the database pool) before the process exits.
   app.enableShutdownHooks();

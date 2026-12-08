@@ -17,6 +17,7 @@ const env: Partial<Env> = {
   NODE_ENV: 'development',
   WEB_ORIGIN: 'http://localhost:3000',
   TRUST_PROXY_HOPS: 1,
+  DOCS_SECRET: 'TEST_DOCS_SECRET_0123456789abcdefghijklmnop',
 };
 
 describe('HealthController', () => {
