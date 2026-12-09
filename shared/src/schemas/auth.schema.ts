@@ -1,6 +1,12 @@
 import { z } from 'zod';
 
-export const emailSchema = z.email('Enter a valid email address').trim().toLowerCase();
+// Trim and lower-case first, then check the format: z.email().trim() would reject
+// "ada@example.com " (autofill often adds the space) before trimming it.
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email('Enter a valid email address').max(254, 'Email is too long'));
 
 export const passwordSchema = z
   .string()

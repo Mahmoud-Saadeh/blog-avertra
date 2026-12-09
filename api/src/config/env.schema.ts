@@ -52,6 +52,12 @@ export const envSchema = databaseEnvSchema.extend({
   // Reverse proxies in front of the API (Next.js dev rewrite, Caddy in production),
   // so req.ip is the client's address. 0 when the API is exposed directly.
   TRUST_PROXY_HOPS: nonNegativeInt(),
+  // Signs the access-token JWTs (HS256). 32+ bytes, used exactly as given: never padded or hashed.
+  // Generate: node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+  JWT_ACCESS_SECRET: requiredString().refine(
+    (value) => Buffer.byteLength(value, 'utf8') >= 32,
+    'must be at least 32 bytes (HS256 key)',
+  ),
   // Secret path segment for the API docs: /api/docs/<DOCS_SECRET>. URL-safe, at least
   // 32 characters, so it can't be guessed. Generate: node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
   DOCS_SECRET: requiredString()

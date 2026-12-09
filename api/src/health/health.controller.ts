@@ -6,9 +6,14 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { HealthCheck, HealthCheckService, type HealthCheckResult } from '@nestjs/terminus';
+import { SkipThrottle } from '@nestjs/throttler';
+import { Public } from '../auth/decorators/public.decorator.js';
 import { DatabaseHealthIndicator } from './database.health.js';
 
 // Outside the /api/v1 prefix (see configureApp), so probes don't depend on the API version.
+// Probes need no session and must never be rate limited (Docker and Caddy call them often).
+@Public()
+@SkipThrottle()
 @ApiTags('health')
 @Controller()
 export class HealthController {

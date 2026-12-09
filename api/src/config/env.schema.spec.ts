@@ -12,6 +12,7 @@ const valid = {
   WEB_ORIGIN: 'http://localhost:3000',
   TRUST_PROXY_HOPS: '1',
   DOCS_SECRET: 'TEST_DOCS_SECRET_0123456789abcdefghijklmnop',
+  JWT_ACCESS_SECRET: 'test-jwt-secret-0123456789abcdefghijkl',
 };
 
 const errorsFor = (input: Record<string, unknown>) => {
@@ -39,6 +40,7 @@ describe('envSchema', () => {
         'WEB_ORIGIN: is required',
         'TRUST_PROXY_HOPS: is required',
         'DOCS_SECRET: is required',
+        'JWT_ACCESS_SECRET: is required',
         'NODE_ENV: must be one of: development, production',
       ]),
     );
@@ -65,6 +67,13 @@ describe('envSchema', () => {
     expect(errorsFor({ ...valid, TRUST_PROXY_HOPS: '0' })).toEqual([]);
     expect(errorsFor({ ...valid, TRUST_PROXY_HOPS: '-1' })).toHaveLength(1);
     expect(errorsFor({ ...valid, TRUST_PROXY_HOPS: '1.5' })).toHaveLength(1);
+  });
+
+  it('requires a JWT secret of at least 32 bytes', () => {
+    expect(errorsFor({ ...valid, JWT_ACCESS_SECRET: 'x'.repeat(31) })).toEqual([
+      'JWT_ACCESS_SECRET: must be at least 32 bytes (HS256 key)',
+    ]);
+    expect(errorsFor({ ...valid, JWT_ACCESS_SECRET: 'x'.repeat(32) })).toEqual([]);
   });
 
   it('requires DOCS_SECRET to be long and URL-safe', () => {

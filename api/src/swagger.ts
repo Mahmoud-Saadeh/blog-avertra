@@ -24,6 +24,8 @@ export function setupSwagger(app: INestApplication, secret: string): void {
         'Every error response has the shape { error: { statusCode, code, message, details? } }.',
     )
     .setVersion('1.0')
+    // Sign in with POST /auth/login from this page: the browser then sends the cookie.
+    .addCookieAuth('access_token')
     .build();
 
   // The JSON route isn't added to the document's own paths: it contains the secret.

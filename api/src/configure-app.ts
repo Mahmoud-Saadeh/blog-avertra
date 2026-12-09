@@ -45,6 +45,11 @@ export function configureApp(app: NestExpressApplication): void {
     credentials: true,
   });
 
+  // CSRF: rejects state-changing requests a browser sends from another site, using
+  // Sec-Fetch-Site (Origin/Host as fallback). With SameSite=Lax cookies, this stops
+  // a forged POST from riding on the session. The web app's origin is allowed.
+  app.enableCsrfProtection({ trustedOrigins: [config.get('WEB_ORIGIN', { infer: true })] });
+
   // After the global prefix: the document reads it to build the route paths.
   setupSwagger(app, config.get('DOCS_SECRET', { infer: true }));
 

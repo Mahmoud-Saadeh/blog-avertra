@@ -1,0 +1,15 @@
+model User {
+  // UUID v7: time-ordered (new rows append to the index), stored in Postgres' native 16-byte type.
+  id           String   @id @default(uuid(7)) @db.Uuid
+  // Stored lower-cased (the shared zod schema normalizes it), so the unique index is case-insensitive in practice.
+  email        String   @unique
+  name         String
+  // scrypt$N$r$p$salt$hash: the parameters travel with the hash, so they can be raised later.
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
