@@ -1,37 +1,37 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import type { SerializedError } from '@reduxjs/toolkit';
+import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
 import { type FormEvent, useState } from 'react';
 import type { z } from 'zod';
 import { apiError, errorMessage } from '@/lib/api-error';
 import { type FieldErrors, serverFieldErrors, zodFieldErrors } from '@/lib/form-errors';
-import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
-import type { SerializedError } from '@reduxjs/toolkit';
 
-type SubmitResult = { error?: FetchBaseQueryError | SerializedError };
+type SubmitResult<T> = { data?: T; error?: FetchBaseQueryError | SerializedError };
 
-interface Options<S extends z.ZodType> {
+interface Options<S extends z.ZodType, T> {
+  /** A shared zod schema: the form runs the same rules as the API. */
   schema: S;
+  /** The form's field names, to put API validation errors on the right input. */
   fields: readonly string[];
-  submit: (values: z.output<S>) => Promise<SubmitResult>;
-  /** Where to go once signed in. */
-  redirectTo: string;
+  /** Calls the API, e.g. an RTK Query mutation trigger. */
+  submit: (values: z.output<S>) => Promise<SubmitResult<T>>;
+  onSuccess: (data: T) => void;
   /** Puts a known API error code on a field (e.g. EMAIL_TAKEN → email). */
   codeToField?: Record<string, string>;
 }
 
 /**
- * Submit flow shared by the sign-in and sign-up forms: validate with the shared zod
- * schema first, then call the API and map its errors onto the fields or the form.
+ * Submit flow for every form: validate the form data with the shared zod schema first,
+ * then call the API and map its errors onto the fields, or onto the form as a whole.
  */
-export function useAuthForm<S extends z.ZodType>({
+export function useSchemaForm<S extends z.ZodType, T>({
   schema,
   fields,
   submit,
-  redirectTo,
+  onSuccess,
   codeToField = {},
-}: Options<S>) {
-  const router = useRouter();
+}: Options<S, T>) {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -46,9 +46,9 @@ export function useAuthForm<S extends z.ZodType>({
     }
     setFieldErrors({});
 
-    const { error } = await submit(parsed.data);
+    const { data, error } = await submit(parsed.data);
     if (!error) {
-      router.replace(redirectTo);
+      onSuccess(data as T);
       return;
     }
 

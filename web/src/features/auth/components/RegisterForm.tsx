@@ -1,24 +1,26 @@
 'use client';
 
 import { registerSchema } from '@blog/shared';
+import { useRouter } from 'next/navigation';
 import { FormAlert } from '@/components/form/FormAlert';
 import { FormField } from '@/components/form/FormField';
 import { SubmitButton } from '@/components/form/SubmitButton';
 import { FieldGroup } from '@/components/ui/field';
+import { useSchemaForm } from '@/hooks/use-schema-form';
 import { useRegisterMutation } from '../api/auth-api';
-import { useAuthForm } from '../hooks/use-auth-form';
 import { useRedirectTarget } from '../hooks/use-redirect-target';
 import { RedirectIfSignedIn } from './RedirectIfSignedIn';
 
 /** Reads ?next= from the URL: render it inside <Suspense> (see RegisterScreen). */
 export function RegisterForm() {
+  const router = useRouter();
   const redirectTo = useRedirectTarget();
   const [register, { isLoading }] = useRegisterMutation();
-  const { onSubmit, fieldErrors, formError } = useAuthForm({
+  const { onSubmit, fieldErrors, formError } = useSchemaForm({
     schema: registerSchema,
     fields: ['name', 'email', 'password'],
     submit: (values) => register(values),
-    redirectTo,
+    onSuccess: () => router.replace(redirectTo),
     codeToField: { EMAIL_TAKEN: 'email' },
   });
 
