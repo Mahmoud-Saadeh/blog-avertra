@@ -15,6 +15,10 @@ if (!apiUrl) {
 }
 
 const nextConfig: NextConfig = {
+  // Self-contained server for the Docker image (web/Dockerfile). The tracing root is the
+  // repository root, so files of the shared workspace package are included too.
+  output: 'standalone',
+  outputFileTracingRoot: resolve(process.cwd(), '..'),
   turbopack: {
     rules: {
       '*.css': {

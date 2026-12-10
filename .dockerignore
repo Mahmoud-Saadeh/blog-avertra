@@ -1,0 +1,16 @@
+# Build context is the repository root. Keep it small, and never ship local secrets.
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/next-env.d.ts
+api/src/generated
+.env
+.env.*
+!.env.example
+.git
+.github
+.husky
+**/*.log
+.DS_Store

@@ -86,3 +86,62 @@ jobs:
             api/coverage/
           if-no-files-found: warn
           retention-days: 14
+
+  # Continuous delivery: after both checks pass on main, publish the production images to
+  # GitHub Container Registry. docker-compose.prod.yml runs them on any Docker host.
+  deploy:
+    name: Publish Docker images (${{ matrix.image }})
+    needs: [quality, test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - image: api
+            dockerfile: api/Dockerfile
+            target: runtime
+            build-args: ''
+          - image: migrate
+            dockerfile: api/Dockerfile
+            target: migrate
+            build-args: ''
+          - image: web
+            dockerfile: web/Dockerfile
+            target: runtime
+            # The api service's address in docker-compose.prod.yml.
+            build-args: API_URL=http://api:4000
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Tags: latest (what compose runs by default) and sha-<commit> (pin or roll back).
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}-${{ matrix.image }}
+          tags: |
+            type=raw,value=latest
+            type=sha
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
+          build-args: ${{ matrix.build-args }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}

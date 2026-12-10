@@ -1,0 +1,85 @@
+# Production stack, from the images the CI deploy job publishes to GitHub Container Registry.
+# Uses the same root .env as development (see .env.example).
+#
+#   docker compose -f docker-compose.prod.yml pull                # get the published images
+#   docker compose -f docker-compose.prod.yml run --rm migrate    # apply pending migrations
+#   docker compose -f docker-compose.prod.yml up -d               # start db, api and web
+#
+# Without the registry: add --build to `run` and `up` to build the same images locally.
+# Only the web app is published on the host; the API is reached through its /api rewrite.
+
+name: blog-avertra-prod
+
+x-database-env: &database-env
+  POSTGRES_USER: '${POSTGRES_USER:?POSTGRES_USER is not set (copy .env.example to .env)}'
+  POSTGRES_PASSWORD: '${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set (copy .env.example to .env)}'
+  POSTGRES_DB: '${POSTGRES_DB:?POSTGRES_DB is not set (copy .env.example to .env)}'
+  # The db service on the stack's network, not the host port used in development.
+  DB_HOST: db
+  DB_PORT: '5432'
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment: *database-env
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # One-shot: applies pending Prisma migrations, then exits. Run it before (re)starting api.
+  migrate:
+    image: '${IMAGE_PREFIX:?IMAGE_PREFIX is not set (copy .env.example to .env)}-migrate:${IMAGE_TAG:?IMAGE_TAG is not set (copy .env.example to .env)}'
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+      target: migrate
+    profiles: [tools]
+    environment: *database-env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    image: '${IMAGE_PREFIX:?IMAGE_PREFIX is not set (copy .env.example to .env)}-api:${IMAGE_TAG:?IMAGE_TAG is not set (copy .env.example to .env)}'
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+      target: runtime
+    restart: unless-stopped
+    environment:
+      <<: *database-env
+      NODE_ENV: production
+      PORT: '4000'
+      WEB_ORIGIN: '${WEB_ORIGIN:?WEB_ORIGIN is not set (copy .env.example to .env)}'
+      TRUST_PROXY_HOPS: '${TRUST_PROXY_HOPS:?TRUST_PROXY_HOPS is not set (copy .env.example to .env)}'
+      JWT_ACCESS_SECRET: '${JWT_ACCESS_SECRET:?JWT_ACCESS_SECRET is not set (copy .env.example to .env)}'
+      DOCS_SECRET: '${DOCS_SECRET:?DOCS_SECRET is not set (copy .env.example to .env)}'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: '${IMAGE_PREFIX:?IMAGE_PREFIX is not set (copy .env.example to .env)}-web:${IMAGE_TAG:?IMAGE_TAG is not set (copy .env.example to .env)}'
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      # The /api/* rewrite target is fixed at build time: the api service on this network.
+      args:
+        API_URL: http://api:4000
+    restart: unless-stopped
+    environment:
+      # Server-side fetches (the ISR post page) call the API directly.
+      API_URL: http://api:4000
+    ports:
+      - '3000:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db-data:
