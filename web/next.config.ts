@@ -1,6 +1,18 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { NextConfig } from 'next';
 
-const apiUrl = process.env.API_URL ?? 'http://localhost:4000';
+// Local development reads the repo-root .env, shared with the API and docker-compose.
+// Variables already set in the environment (CI, Docker) take precedence.
+const rootEnvFile = resolve(process.cwd(), '../.env');
+if (existsSync(rootEnvFile)) {
+  process.loadEnvFile(rootEnvFile);
+}
+
+const apiUrl = process.env.API_URL;
+if (!apiUrl) {
+  throw new Error('API_URL is not set: the web app needs the API origin (see .env.example)');
+}
 
 const nextConfig: NextConfig = {
   turbopack: {

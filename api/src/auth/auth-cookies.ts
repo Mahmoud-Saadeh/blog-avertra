@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { SESSION_HINT_COOKIE } from '@blog/shared';
 import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Request, Response } from 'express';
 import type { Env } from '../config/env.schema.js';
@@ -38,12 +39,21 @@ export class AuthCookies {
       path: REFRESH_COOKIE_PATH,
       maxAge: REFRESH_TOKEN_TTL_MS,
     });
+    // No credential, only "a session exists", so it may be readable from JavaScript: the web
+    // app checks it in the browser (pages stay static) and in proxy.ts (redirects).
+    res.cookie(SESSION_HINT_COOKIE, '1', {
+      ...this.base,
+      httpOnly: false,
+      path: '/',
+      maxAge: REFRESH_TOKEN_TTL_MS,
+    });
   }
 
   clear(res: Response): void {
     // Same path and flags as when set, or the browser keeps the cookie.
     res.clearCookie(ACCESS_COOKIE, { ...this.base, path: '/' });
     res.clearCookie(REFRESH_COOKIE, { ...this.base, path: REFRESH_COOKIE_PATH });
+    res.clearCookie(SESSION_HINT_COOKIE, { ...this.base, httpOnly: false, path: '/' });
   }
 
   accessToken(req: Request): string | undefined {

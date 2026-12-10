@@ -40,6 +40,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # next.config.ts needs API_URL (typegen, build) and reads it from the root .env,
+      # like local development. The example's values are enough: nothing is called.
+      - name: Create .env from the example
+        run: cp .env.example .env
+
       - name: Typecheck
         run: npm run typecheck
 

@@ -84,10 +84,13 @@ describe('Auth HTTP layer', () => {
 
     const res = await request(http).post('/api/v1/auth/login').send(credentials).expect(200);
 
-    const [access, refresh] = res.headers['set-cookie'] as unknown as string[];
+    const [access, refresh, hint] = res.headers['set-cookie'] as unknown as string[];
     expect(access).toMatch(/^access_token=new-access;.*Path=\/;.*HttpOnly;.*SameSite=Lax/);
     // The refresh cookie is only ever sent back to the auth routes.
     expect(refresh).toMatch(/^refresh_token=new-refresh;.*Path=\/api\/v1\/auth;.*HttpOnly/);
+    // The session hint: no token in it, sent on every path, readable by the web app.
+    expect(hint).toMatch(/^has_session=1;.*Path=\//);
+    expect(hint).not.toMatch(/HttpOnly/);
     // The response schema lets only the public fields through, dates as ISO strings.
     expect(res.body).toEqual({
       id: user.id,
