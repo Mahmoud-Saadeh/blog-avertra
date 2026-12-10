@@ -7,13 +7,13 @@ import { PrismaClient } from '../generated/prisma/client.js';
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
-  constructor(config: ConfigService<Env, true>) {
+  constructor(configService: ConfigService<Env, true>) {
     const url = databaseUrl({
-      POSTGRES_USER: config.get('POSTGRES_USER', { infer: true }),
-      POSTGRES_PASSWORD: config.get('POSTGRES_PASSWORD', { infer: true }),
-      POSTGRES_DB: config.get('POSTGRES_DB', { infer: true }),
-      DB_HOST: config.get('DB_HOST', { infer: true }),
-      DB_PORT: config.get('DB_PORT', { infer: true }),
+      POSTGRES_USER: configService.get('POSTGRES_USER', { infer: true }),
+      POSTGRES_PASSWORD: configService.get('POSTGRES_PASSWORD', { infer: true }),
+      POSTGRES_DB: configService.get('POSTGRES_DB', { infer: true }),
+      DB_HOST: configService.get('DB_HOST', { infer: true }),
+      DB_PORT: configService.get('DB_PORT', { infer: true }),
     });
     super({ adapter: new PrismaPg({ connectionString: url }) });
   }

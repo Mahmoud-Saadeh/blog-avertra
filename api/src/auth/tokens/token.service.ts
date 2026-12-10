@@ -1,10 +1,10 @@
 import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { REFRESH_TOKEN_TTL_MS } from './auth.constants.js';
+import { REFRESH_TOKEN_TTL_MS } from '../auth.constants.js';
 import type { AccessTokenClaims } from './interfaces/access-token-claims.interface.js';
 import type { AuthTokens } from './interfaces/auth-tokens.interface.js';
-import type { NewRefreshToken } from './interfaces/new-refresh-token.interface.js';
+import type { NewRefreshToken } from './types/new-refresh-token.type.js';
 import { RefreshTokenRepository } from './refresh-token.repository.js';
 
 /**
@@ -18,21 +18,21 @@ export class TokenService {
   private readonly logger = new Logger(TokenService.name);
 
   constructor(
-    private readonly jwt: JwtService,
-    private readonly refreshTokens: RefreshTokenRepository,
+    private readonly jwtService: JwtService,
+    private readonly refreshTokenRepository: RefreshTokenRepository,
   ) {}
 
   /** A new pair. Without a family, this starts a new sign-in. */
   async issue(userId: string, family: string = randomUUID()): Promise<AuthTokens> {
     const { token, record } = newRefreshToken(userId, family);
-    await this.refreshTokens.create(record);
+    await this.refreshTokenRepository.create(record);
     return { accessToken: await this.signAccess(userId), refreshToken: token };
   }
 
   /** Spends a refresh token and returns its successor. 401 for anything but a live token. */
   async rotate(refreshToken: string): Promise<{ userId: string; tokens: AuthTokens }> {
     const now = new Date();
-    const stored = await this.refreshTokens.findByHash(sha256(refreshToken));
+    const stored = await this.refreshTokenRepository.findByHash(sha256(refreshToken));
     if (!stored || stored.expiresAt <= now) throw invalidRefreshToken();
 
     if (stored.revokedAt) {
@@ -41,7 +41,7 @@ export class TokenService {
     }
 
     const { token, record } = newRefreshToken(stored.userId, stored.family);
-    if (!(await this.refreshTokens.rotate(stored.id, record, now))) {
+    if (!(await this.refreshTokenRepository.rotate(stored.id, record, now))) {
       // Spent by a concurrent request between our read and write: treat it as reuse too.
       await this.revokeStolenFamily(stored.family, stored.userId, now);
       throw invalidRefreshToken();
@@ -55,14 +55,14 @@ export class TokenService {
 
   /** Ends the sign-in the token belongs to. Unknown tokens are ignored (sign-out is idempotent). */
   async revoke(refreshToken: string): Promise<void> {
-    const stored = await this.refreshTokens.findByHash(sha256(refreshToken));
-    if (stored) await this.refreshTokens.revokeFamily(stored.family, new Date());
+    const stored = await this.refreshTokenRepository.findByHash(sha256(refreshToken));
+    if (stored) await this.refreshTokenRepository.revokeFamily(stored.family, new Date());
   }
 
   /** The user id of a valid access token, or null (bad signature, expired, malformed). */
   async verifyAccess(accessToken: string): Promise<string | null> {
     try {
-      const { sub } = await this.jwt.verifyAsync<AccessTokenClaims>(accessToken);
+      const { sub } = await this.jwtService.verifyAsync<AccessTokenClaims>(accessToken);
       return typeof sub === 'string' && sub.length > 0 ? sub : null;
     } catch {
       return null;
@@ -70,12 +70,12 @@ export class TokenService {
   }
 
   private signAccess(userId: string): Promise<string> {
-    return this.jwt.signAsync({ sub: userId } satisfies AccessTokenClaims);
+    return this.jwtService.signAsync({ sub: userId } satisfies AccessTokenClaims);
   }
 
   private async revokeStolenFamily(family: string, userId: string, now: Date) {
     this.logger.warn(`Refresh token reused: revoking sign-in ${family} of user ${userId}`);
-    await this.refreshTokens.revokeFamily(family, now);
+    await this.refreshTokenRepository.revokeFamily(family, now);
   }
 }
 

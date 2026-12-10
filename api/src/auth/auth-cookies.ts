@@ -9,21 +9,21 @@ import {
   REFRESH_COOKIE_PATH,
   REFRESH_TOKEN_TTL_MS,
 } from './auth.constants.js';
-import type { AuthTokens } from './interfaces/auth-tokens.interface.js';
+import type { AuthTokens } from './tokens/interfaces/auth-tokens.interface.js';
 
 /** The one place that knows the auth cookies' names and flags. */
 @Injectable()
 export class AuthCookies {
   private readonly base: CookieOptions;
 
-  constructor(config: ConfigService<Env, true>) {
+  constructor(configService: ConfigService<Env, true>) {
     this.base = {
       // Not readable from JavaScript, so an XSS bug can't steal the tokens.
       httpOnly: true,
       // Not sent on cross-site POSTs (first CSRF defence; app.enableCsrfProtection is the second).
       sameSite: 'lax',
       // HTTPS only in production; local development runs on plain http://localhost.
-      secure: config.get('NODE_ENV', { infer: true }) === 'production',
+      secure: configService.get('NODE_ENV', { infer: true }) === 'production',
     };
   }
 

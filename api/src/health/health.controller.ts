@@ -18,7 +18,7 @@ import { DatabaseHealthIndicator } from './database.health.js';
 @Controller()
 export class HealthController {
   constructor(
-    private readonly health: HealthCheckService,
+    private readonly healthCheckService: HealthCheckService,
     private readonly database: DatabaseHealthIndicator,
   ) {}
 
@@ -41,7 +41,7 @@ export class HealthController {
   })
   async ready() {
     try {
-      return await this.health.check([() => this.database.isHealthy()]);
+      return await this.healthCheckService.check([() => this.database.isHealthy()]);
     } catch (error) {
       if (error instanceof ServiceUnavailableException) {
         throw notReady(error.getResponse() as HealthCheckResult);

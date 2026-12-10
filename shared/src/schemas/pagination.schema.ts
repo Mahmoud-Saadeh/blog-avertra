@@ -12,7 +12,19 @@ export const listPostsQuerySchema = cursorQuerySchema.extend({
 export type CursorQuery = z.infer<typeof cursorQuerySchema>;
 export type ListPostsQuery = z.infer<typeof listPostsQuerySchema>;
 
+/**
+ * Response shape of every paged list. Pass nextCursor back for the older items,
+ * prevCursor for the newer ones; null means there's nothing more that way.
+ */
+export const cursorPageSchema = <T extends z.ZodType>(item: T) =>
+  z.object({
+    data: z.array(item),
+    nextCursor: z.string().nullable(),
+    prevCursor: z.string().nullable(),
+  });
+
 export interface CursorPage<T> {
   data: T[];
   nextCursor: string | null;
+  prevCursor: string | null;
 }

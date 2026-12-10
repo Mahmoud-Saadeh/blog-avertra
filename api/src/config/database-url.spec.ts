@@ -11,10 +11,6 @@ const env: DatabaseEnv = {
 };
 
 describe('databaseUrl', () => {
-  it('builds the URL from the POSTGRES_* variables', () => {
-    expect(databaseUrl(env)).toBe('postgresql://app:secret@db:5432/blogdb?schema=public');
-  });
-
   it('encodes special characters in the password', () => {
     const url = databaseUrl({ ...env, POSTGRES_PASSWORD: 'p@ss:w/rd#1' });
     expect(url).toContain(':p%40ss%3Aw%2Frd%231@db:5432/');

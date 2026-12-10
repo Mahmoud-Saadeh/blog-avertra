@@ -11,7 +11,7 @@ import { UsersService } from '../../users/users.service.js';
 import { AuthCookies } from '../auth-cookies.js';
 import type { PublicOptions } from '../interfaces/public-options.interface.js';
 import { PUBLIC_KEY } from '../decorators/public.decorator.js';
-import { TokenService } from '../token.service.js';
+import { TokenService } from '../tokens/token.service.js';
 
 /**
  * Global guard (APP_GUARD): every route needs a signed-in user unless @Public().
@@ -23,8 +23,8 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly cookies: AuthCookies,
-    private readonly tokens: TokenService,
-    private readonly users: UsersService,
+    private readonly tokenService: TokenService,
+    private readonly usersService: UsersService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -59,7 +59,7 @@ export class JwtAuthGuard implements CanActivate {
   }
 
   private async userFrom(token: string): Promise<UserRecord | null> {
-    const userId = await this.tokens.verifyAccess(token);
-    return userId ? this.users.findById(userId) : null;
+    const userId = await this.tokenService.verifyAccess(token);
+    return userId ? this.usersService.findById(userId) : null;
   }
 }

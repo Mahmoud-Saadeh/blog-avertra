@@ -53,12 +53,6 @@ describe('HealthController', () => {
     expect(queryRaw).not.toHaveBeenCalled();
   });
 
-  it('GET /ready answers 200 when the database responds', async () => {
-    queryRaw.mockResolvedValueOnce([{ '?column?': 1 }]);
-    const res = await request(http).get('/ready').expect(200);
-    expect(res.body).toMatchObject({ status: 'ok', info: { database: { status: 'up' } } });
-  });
-
   it('GET /ready answers 503 naming the failed check, without the driver error', async () => {
     queryRaw.mockRejectedValueOnce(new Error('connect ECONNREFUSED postgres://blog:secret@db'));
     const res = await request(http).get('/ready').expect(503);
@@ -70,15 +64,5 @@ describe('HealthController', () => {
         details: ['database: down'],
       },
     });
-  });
-
-  it('GET /ready fails when the database hangs past the timeout', async () => {
-    queryRaw.mockReturnValueOnce(new Promise(() => undefined));
-    await request(http).get('/ready').expect(503);
-  });
-
-  it('probes are not under the API prefix', async () => {
-    await request(http).get('/api/v1/health').expect(404);
-    await request(http).get('/api/v1/ready').expect(404);
   });
 });

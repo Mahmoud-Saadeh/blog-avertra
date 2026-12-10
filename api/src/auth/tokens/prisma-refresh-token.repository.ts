@@ -1,26 +1,25 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../database/prisma.service.js';
-import type { RefreshToken } from '../generated/prisma/client.js';
-import type { NewRefreshToken } from './interfaces/new-refresh-token.interface.js';
+import { PrismaService } from '../../database/prisma.service.js';
+import type { RefreshToken } from '../../generated/prisma/client.js';
+import { RefreshTokenRepository } from './refresh-token.repository.js';
+import type { NewRefreshToken } from './types/new-refresh-token.type.js';
 
 @Injectable()
-export class RefreshTokenRepository {
-  constructor(private readonly prisma: PrismaService) {}
+export class PrismaRefreshTokenRepository extends RefreshTokenRepository {
+  constructor(private readonly prismaService: PrismaService) {
+    super();
+  }
 
   async create(token: NewRefreshToken): Promise<void> {
-    await this.prisma.refreshToken.create({ data: token });
+    await this.prismaService.refreshToken.create({ data: token });
   }
 
   findByHash(tokenHash: string): Promise<RefreshToken | null> {
-    return this.prisma.refreshToken.findUnique({ where: { tokenHash } });
+    return this.prismaService.refreshToken.findUnique({ where: { tokenHash } });
   }
 
-  /**
-   * Spends `usedId` and stores its successor, in one transaction. False when the
-   * token was already spent (another request rotated it first): nothing is stored.
-   */
   rotate(usedId: string, next: NewRefreshToken, now: Date): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
+    return this.prismaService.$transaction(async (tx) => {
       // The `revokedAt: null` condition makes this the single winner under concurrency.
       const { count } = await tx.refreshToken.updateMany({
         where: { id: usedId, revokedAt: null },
@@ -33,7 +32,7 @@ export class RefreshTokenRepository {
   }
 
   async revokeFamily(family: string, now: Date): Promise<void> {
-    await this.prisma.refreshToken.updateMany({
+    await this.prismaService.refreshToken.updateMany({
       where: { family, revokedAt: null },
       data: { revokedAt: now },
     });

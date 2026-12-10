@@ -7,7 +7,7 @@ import { UsersService } from './users.service.js';
 
 describe('UsersService', () => {
   it('answers 409 EMAIL_TAKEN when the unique index rejects the email', async () => {
-    const repository = {
+    const usersRepository = {
       create: vi.fn().mockRejectedValue(
         new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
           code: 'P2002',
@@ -16,7 +16,7 @@ describe('UsersService', () => {
       ),
     };
     const moduleRef = await Test.createTestingModule({
-      providers: [UsersService, { provide: UsersRepository, useValue: repository }],
+      providers: [UsersService, { provide: UsersRepository, useValue: usersRepository }],
     }).compile();
 
     const error = await moduleRef

@@ -20,7 +20,7 @@ export function setupSwagger(app: INestApplication, secret: string): void {
   const config = new DocumentBuilder()
     .setTitle('Blog Platform API')
     .setDescription(
-      'REST API for the blogging platform: authentication, posts, comments and likes. ' +
+      'REST API for the blogging platform: authentication and posts. ' +
         'Every error response has the shape { error: { statusCode, code, message, details? } }.',
     )
     .setVersion('1.0')

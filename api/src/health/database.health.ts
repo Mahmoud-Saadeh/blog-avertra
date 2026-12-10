@@ -9,17 +9,17 @@ export class DatabaseHealthIndicator {
   private static readonly KEY = 'database';
 
   constructor(
-    private readonly indicators: HealthIndicatorService,
-    private readonly prisma: PrismaService,
+    private readonly healthIndicatorService: HealthIndicatorService,
+    private readonly prismaService: PrismaService,
   ) {}
 
   isHealthy() {
     return (
-      this.indicators
+      this.healthIndicatorService
         .check(DatabaseHealthIndicator.KEY)
         // Return nothing: attempt() copies its result into the response body.
         .attempt(async () => {
-          await this.prisma.$queryRaw`SELECT 1`;
+          await this.prismaService.$queryRaw`SELECT 1`;
         })
         // A hung database must fail the probe, not hang it.
         .withTimeout(1_000)

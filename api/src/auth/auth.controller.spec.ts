@@ -1,6 +1,10 @@
-import { StandardSchemaValidationPipe, UnauthorizedException } from '@nestjs/common';
+import {
+  StandardSchemaSerializerInterceptor,
+  StandardSchemaValidationPipe,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
@@ -16,8 +20,8 @@ import { AuthCookies } from './auth-cookies.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
-import { RefreshTokenRepository } from './refresh-token.repository.js';
-import { TokenService } from './token.service.js';
+import { RefreshTokenRepository } from './tokens/refresh-token.repository.js';
+import { TokenService } from './tokens/token.service.js';
 
 const user = makeUser();
 const pair = { accessToken: 'new-access', refreshToken: 'new-refresh' };
@@ -26,11 +30,11 @@ const credentials = { email: 'ada@example.com', password: 'secret123' };
 // The real controller, guards, cookies, tokens, rate limiter, CSRF protection and
 // error filter; only the auth rules and the database are faked.
 describe('Auth HTTP layer', () => {
-  const auth = { register: vi.fn(), login: vi.fn(), refresh: vi.fn(), logout: vi.fn() };
-  const users = { findById: vi.fn() };
+  const authService = { register: vi.fn(), login: vi.fn(), refresh: vi.fn(), logout: vi.fn() };
+  const usersService = { findById: vi.fn() };
   let app: NestExpressApplication;
   let http: App;
-  let jwt: JwtService;
+  let jwtService: JwtService;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -45,13 +49,14 @@ describe('Auth HTTP layer', () => {
       controllers: [AuthController],
       providers: [
         { provide: ConfigService, useValue: new ConfigService(testEnv) },
-        { provide: AuthService, useValue: auth },
-        { provide: UsersService, useValue: users },
+        { provide: AuthService, useValue: authService },
+        { provide: UsersService, useValue: usersService },
         { provide: RefreshTokenRepository, useValue: {} },
         TokenService,
         AuthCookies,
         { provide: APP_GUARD, useClass: JwtAuthGuard },
         { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
+        { provide: APP_INTERCEPTOR, useClass: StandardSchemaSerializerInterceptor },
         { provide: APP_FILTER, useClass: HttpExceptionFilter },
       ],
     }).compile();
@@ -60,7 +65,7 @@ describe('Auth HTTP layer', () => {
     configureApp(app);
     await app.init();
     http = app.getHttpServer();
-    jwt = app.get(JwtService);
+    jwtService = app.get(JwtService);
   });
 
   afterEach(() => {
@@ -72,7 +77,10 @@ describe('Auth HTTP layer', () => {
   });
 
   it('login answers 200 and sets HttpOnly, SameSite=Lax session cookies', async () => {
-    auth.login.mockResolvedValue({ user, tokens: pair });
+    authService.login.mockResolvedValue({
+      user: { ...user, passwordHash: 'scrypt$secret' },
+      tokens: pair,
+    });
 
     const res = await request(http).post('/api/v1/auth/login').send(credentials).expect(200);
 
@@ -80,7 +88,13 @@ describe('Auth HTTP layer', () => {
     expect(access).toMatch(/^access_token=new-access;.*Path=\/;.*HttpOnly;.*SameSite=Lax/);
     // The refresh cookie is only ever sent back to the auth routes.
     expect(refresh).toMatch(/^refresh_token=new-refresh;.*Path=\/api\/v1\/auth;.*HttpOnly/);
-    expect(res.body).not.toHaveProperty('passwordHash');
+    // The response schema lets only the public fields through, dates as ISO strings.
+    expect(res.body).toEqual({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      createdAt: user.createdAt.toISOString(),
+    });
   });
 
   it('rejects a cross-site POST (CSRF)', async () => {
@@ -90,7 +104,7 @@ describe('Auth HTTP layer', () => {
       .set('Sec-Fetch-Site', 'cross-site')
       .send(credentials)
       .expect(403);
-    expect(auth.login).not.toHaveBeenCalled();
+    expect(authService.login).not.toHaveBeenCalled();
   });
 
   it('protected routes answer 401 without a session', async () => {
@@ -99,13 +113,13 @@ describe('Auth HTTP layer', () => {
   });
 
   it('a valid token of a deleted account is rejected (the user is loaded on every request)', async () => {
-    users.findById.mockResolvedValue(null);
-    const token = await jwt.signAsync({ sub: user.id });
+    usersService.findById.mockResolvedValue(null);
+    const token = await jwtService.signAsync({ sub: user.id });
     await request(http).get('/api/v1/auth/me').set('Cookie', `access_token=${token}`).expect(401);
   });
 
   it('allows 10 sign-in attempts a minute, then answers 429', async () => {
-    auth.login.mockRejectedValue(new UnauthorizedException());
+    authService.login.mockRejectedValue(new UnauthorizedException());
     // Its own client IP (via the trusted proxy header), so earlier tests' requests don't count.
     const attempt = () =>
       request(http)

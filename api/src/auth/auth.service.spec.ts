@@ -5,35 +5,35 @@ import { makeUser } from '../../test/factories.js';
 import { UsersService } from '../users/users.service.js';
 import { AuthService } from './auth.service.js';
 import { PasswordHasher } from './password-hasher.js';
-import { TokenService } from './token.service.js';
+import { TokenService } from './tokens/token.service.js';
 
 describe('AuthService', () => {
-  const users = { create: vi.fn(), findById: vi.fn(), findCredentials: vi.fn() };
+  const usersService = { create: vi.fn(), findById: vi.fn(), findCredentials: vi.fn() };
   const hasher = { hash: vi.fn(), verify: vi.fn() };
-  const tokens = { issue: vi.fn(), rotate: vi.fn(), revoke: vi.fn() };
+  const tokenService = { issue: vi.fn(), rotate: vi.fn(), revoke: vi.fn() };
   const user = makeUser();
-  let auth: AuthService;
+  let authService: AuthService;
 
   beforeEach(async () => {
     vi.resetAllMocks();
     const moduleRef = await Test.createTestingModule({
       providers: [
         AuthService,
-        { provide: UsersService, useValue: users },
+        { provide: UsersService, useValue: usersService },
         { provide: PasswordHasher, useValue: hasher },
-        { provide: TokenService, useValue: tokens },
+        { provide: TokenService, useValue: tokenService },
       ],
     }).compile();
-    auth = moduleRef.get(AuthService);
+    authService = moduleRef.get(AuthService);
   });
 
   it('stores the password hash, never the password', async () => {
     hasher.hash.mockResolvedValue('scrypt$hash');
-    users.create.mockResolvedValue(user);
+    usersService.create.mockResolvedValue(user);
 
-    await auth.register({ name: 'Ada', email: 'ada@example.com', password: 'secret123' });
+    await authService.register({ name: 'Ada', email: 'ada@example.com', password: 'secret123' });
 
-    expect(users.create).toHaveBeenCalledWith({
+    expect(usersService.create).toHaveBeenCalledWith({
       name: 'Ada',
       email: 'ada@example.com',
       passwordHash: 'scrypt$hash',
@@ -44,10 +44,10 @@ describe('AuthService', () => {
     const input = { email: 'ada@example.com', password: 'secret123' };
     hasher.verify.mockResolvedValue(false);
 
-    users.findCredentials.mockResolvedValueOnce({ user, passwordHash: 'stored' });
-    const wrongPassword = await auth.login(input).catch((error: unknown) => error);
-    users.findCredentials.mockResolvedValueOnce(null);
-    const unknownEmail = await auth.login(input).catch((error: unknown) => error);
+    usersService.findCredentials.mockResolvedValueOnce({ user, passwordHash: 'stored' });
+    const wrongPassword = await authService.login(input).catch((error: unknown) => error);
+    usersService.findCredentials.mockResolvedValueOnce(null);
+    const unknownEmail = await authService.login(input).catch((error: unknown) => error);
 
     expect(wrongPassword).toBeInstanceOf(UnauthorizedException);
     expect((unknownEmail as UnauthorizedException).getResponse()).toEqual(
@@ -55,6 +55,6 @@ describe('AuthService', () => {
     );
     // The unknown email still ran the (dummy) hash check, so timing reveals nothing.
     expect(hasher.verify).toHaveBeenLastCalledWith('secret123', undefined);
-    expect(tokens.issue).not.toHaveBeenCalled();
+    expect(tokenService.issue).not.toHaveBeenCalled();
   });
 });

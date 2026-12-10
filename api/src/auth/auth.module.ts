@@ -10,8 +10,9 @@ import { ACCESS_TOKEN_TTL_SECONDS } from './auth.constants.js';
 import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { PasswordHasher } from './password-hasher.js';
-import { RefreshTokenRepository } from './refresh-token.repository.js';
-import { TokenService } from './token.service.js';
+import { PrismaRefreshTokenRepository } from './tokens/prisma-refresh-token.repository.js';
+import { RefreshTokenRepository } from './tokens/refresh-token.repository.js';
+import { TokenService } from './tokens/token.service.js';
 
 @Module({
   imports: [
@@ -31,7 +32,7 @@ import { TokenService } from './token.service.js';
     AuthService,
     TokenService,
     PasswordHasher,
-    RefreshTokenRepository,
+    { provide: RefreshTokenRepository, useClass: PrismaRefreshTokenRepository },
     AuthCookies,
     // Every route requires a signed-in user unless @Public(). Global guards run in
     // module import order: AuthModule comes before RateLimitModule in AppModule,
