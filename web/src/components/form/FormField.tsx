@@ -9,7 +9,7 @@ export interface FormFieldProps extends ComponentProps<typeof Input> {
   error?: string;
 }
 
-/** shadcn Field + Input with the label, hint and error wired to the input for screen readers. */
+/** Label, hint and error wired to the input for screen readers. */
 export function FormField({ label, description, error, ...props }: FormFieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;

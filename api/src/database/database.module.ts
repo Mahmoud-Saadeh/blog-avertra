@@ -1,8 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { PrismaService } from './prisma.service.js';
 
-// Global on purpose: it's infrastructure every feature's repository needs, and
-// one PrismaService means one connection pool for the whole app.
+// Global on purpose: every repository needs it, and one client means one connection pool.
 @Global()
 @Module({
   providers: [PrismaService],

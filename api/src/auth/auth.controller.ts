@@ -25,10 +25,8 @@ import { ACCESS_COOKIE } from './auth.constants.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
 
-// Guessing passwords or refresh tokens: 10 attempts a minute per client.
 const AUTH_ATTEMPTS = { default: { limit: 10, ttl: 60_000 } };
 
-// Every response body here is the signed-in user, in its public shape.
 @SerializeOptions({ schema: publicUserSchema })
 @ApiTags('auth')
 @ApiTooManyRequestsResponse({ description: 'Too many attempts; see Retry-After' })
@@ -68,7 +66,6 @@ export class AuthController {
     return user;
   }
 
-  /** Called by the web app when a request answers 401: swaps the refresh token for a new pair. */
   @Post('refresh')
   @HttpCode(200)
   @Public()
@@ -81,7 +78,7 @@ export class AuthController {
       this.cookies.set(res, tokens);
       return user;
     } catch (error) {
-      // A dead refresh token is useless: drop both cookies so the client stops retrying.
+      // Drop the dead session's cookies so the client stops retrying.
       this.cookies.clear(res);
       throw error;
     }

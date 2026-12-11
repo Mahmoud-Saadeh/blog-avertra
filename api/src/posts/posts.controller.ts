@@ -58,7 +58,7 @@ export class PostsController {
   @Get()
   @Public()
   @SerializeOptions({ schema: postPageSchema })
-  @ApiOkResponse({ description: '{ data, nextCursor }: newest first; pass nextCursor for more' })
+  @ApiOkResponse({ description: 'Newest first; pass nextCursor (older) or prevCursor (newer)' })
   list(@Query({ schema: listPostsQuerySchema }) query: ListPostsQuery): Promise<PostPage> {
     return this.postsService.list(query);
   }

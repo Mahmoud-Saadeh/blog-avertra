@@ -8,7 +8,6 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 
-/** The frame shared by the sign-in and sign-up pages. A server component: prerendered. */
 export function AuthCard({
   title,
   description,

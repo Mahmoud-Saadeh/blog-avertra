@@ -2,8 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { NextConfig } from 'next';
 
-// Local development reads the repo-root .env, shared with the API and docker-compose.
-// Variables already set in the environment (CI, Docker) take precedence.
+// Development reads the root .env; variables already set (CI, Docker) win.
 const rootEnvFile = resolve(process.cwd(), '../.env');
 if (existsSync(rootEnvFile)) {
   process.loadEnvFile(rootEnvFile);
@@ -15,8 +14,7 @@ if (!apiUrl) {
 }
 
 const nextConfig: NextConfig = {
-  // Self-contained server for the Docker image (web/Dockerfile). The tracing root is the
-  // repository root, so files of the shared workspace package are included too.
+  // For the Docker image. Traced from the repo root, so the shared package is included.
   output: 'standalone',
   outputFileTracingRoot: resolve(process.cwd(), '..'),
   turbopack: {
@@ -27,7 +25,7 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // Browser calls stay same-origin (/api/...), so auth cookies work the same in dev and production.
+  // The browser stays same-origin, so auth cookies work the same in dev and production.
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${apiUrl}/api/:path*` }];
   },

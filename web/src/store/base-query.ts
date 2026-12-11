@@ -13,9 +13,14 @@ const rawBaseQuery = fetchBaseQuery({ baseUrl: API_BASE_URL, credentials: 'same-
 // A 401 from these means wrong credentials or a dead refresh token: refreshing can't help.
 const NO_REFRESH = new Set(['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout']);
 
-// Parallel requests that all get a 401 wait on the same refresh call instead of each
-// rotating the refresh token (the second rotation would look like token reuse).
+// The API treats a second use of a refresh token as theft and ends the session. So parallel
+// requests share one refresh, and tabs, which share the cookie, take turns (refreshAcrossTabs).
 let refreshing: Promise<boolean> | null = null;
+
+async function refreshAcrossTabs(refresh: () => Promise<boolean>): Promise<boolean> {
+  const locks = globalThis.navigator?.locks;
+  return locks ? await locks.request('auth-refresh', refresh) : refresh();
+}
 
 function urlOf(args: string | FetchArgs): string {
   return typeof args === 'string' ? args : args.url;
@@ -33,13 +38,16 @@ export const baseQueryWithReauth: BaseQueryFn<
   if (result.error?.status !== 401 || NO_REFRESH.has(urlOf(args))) return result;
 
   if (!refreshing) {
-    refreshing = Promise.resolve(
-      rawBaseQuery({ url: '/auth/refresh', method: 'POST' }, api, extraOptions),
-    )
-      .then((refresh) => !refresh.error)
-      .finally(() => {
-        refreshing = null;
-      });
+    refreshing = refreshAcrossTabs(async () => {
+      const refresh = await rawBaseQuery(
+        { url: '/auth/refresh', method: 'POST' },
+        api,
+        extraOptions,
+      );
+      return !refresh.error;
+    }).finally(() => {
+      refreshing = null;
+    });
   }
 
   if (await refreshing) {

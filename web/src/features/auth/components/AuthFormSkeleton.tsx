@@ -1,6 +1,6 @@
 import { Skeleton } from '@/components/ui/skeleton';
 
-/** Stands in for a form in the static HTML until the browser reads ?next= and renders it. */
+/** The form's placeholder in the static HTML, until the browser reads ?next=. */
 export function AuthFormSkeleton({ fields }: { fields: number }) {
   return (
     <div className="flex flex-col gap-5" aria-hidden>

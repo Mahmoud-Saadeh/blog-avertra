@@ -18,10 +18,7 @@ import { useAppSelector } from '@/store/hooks';
 import { useLogoutMutation } from '../api/auth-api';
 import { selectAuthStatus, selectCurrentUser } from '../auth.slice';
 
-/**
- * Header actions: sign in / sign up, or "Write" plus the account menu. Small enough
- * to fit a phone screen as is, so the header needs no separate mobile menu.
- */
+/** Fits a phone screen as is, so the header needs no separate mobile menu. */
 export function UserMenu() {
   const router = useRouter();
   const status = useAppSelector(selectAuthStatus);
@@ -63,7 +60,7 @@ export function UserMenu() {
         <DropdownMenuTrigger asChild>
           <Button variant="outline" aria-label={`Account menu for ${user.name}`}>
             <UserIcon aria-hidden />
-            <span className="max-w-32 truncate">{user.name}</span>
+            <span className="max-w-24 truncate sm:max-w-40">{user.name}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">

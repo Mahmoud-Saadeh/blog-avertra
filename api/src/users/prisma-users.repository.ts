@@ -5,7 +5,6 @@ import type { NewUser } from './types/new-user.type.js';
 import type { UserRecord } from './types/user-record.type.js';
 import { UsersRepository } from './users.repository.js';
 
-// Every query omits the hash unless it explicitly asks for it (findCredentials).
 const withoutHash = { passwordHash: true } as const;
 
 @Injectable()

@@ -2,12 +2,10 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { fetchPost, PostArticle } from '@/features/posts';
 
-// ISR: each post page is rendered on its first visit, then served from the cache and
-// regenerated in the background at most every 5 minutes (POST_REVALIDATE_SECONDS).
-// Edits and deletes expire it at once through the post's cache tag.
+// ISR, same as POST_REVALIDATE_SECONDS (Next needs a literal here).
 export const revalidate = 300;
 
-// No post is rendered at build time (the build needs no API); all are rendered on demand.
+// Nothing at build time (the build needs no API): every post renders on demand.
 export function generateStaticParams() {
   return [];
 }

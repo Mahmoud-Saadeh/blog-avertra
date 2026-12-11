@@ -26,7 +26,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      # Also generates the Prisma client (api postinstall); no database or .env needed.
+      # Also generates the Prisma client (api postinstall).
       - name: Install dependencies
         run: npm ci
 
@@ -40,15 +40,13 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # next.config.ts needs API_URL (typegen, build) and reads it from the root .env,
-      # like local development. The example's values are enough: nothing is called.
+      # next.config.ts needs API_URL; the example's values are enough (nothing is called).
       - name: Create .env from the example
         run: cp .env.example .env
 
       - name: Typecheck
         run: npm run typecheck
 
-      # Catches what typecheck can't: Nest's compile config, Next's production build.
       - name: Build API and web
         run: |
           npm run build -w @blog/api
@@ -84,11 +82,11 @@ jobs:
           path: |
             shared/coverage/
             api/coverage/
+            web/coverage/
           if-no-files-found: warn
           retention-days: 14
 
-  # Continuous delivery: after both checks pass on main, publish the production images to
-  # GitHub Container Registry. docker-compose.prod.yml runs them on any Docker host.
+  # After both checks pass on main: publish the images docker-compose.prod.yml runs.
   deploy:
     name: Publish Docker images (${{ matrix.image }})
     needs: [quality, test]

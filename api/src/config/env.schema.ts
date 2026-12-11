@@ -1,8 +1,5 @@
 import { z } from 'zod';
 
-// Every variable is required and has no default: a missing or invalid value
-// stops the app at startup instead of running with a guessed configuration.
-
 const requiredString = () =>
   z
     .string({
@@ -23,7 +20,6 @@ const nonNegativeInt = () =>
     .transform(Number)
     .pipe(z.number().int().min(0));
 
-// An origin is scheme + host (+ port) with nothing after it, e.g. http://localhost:3000.
 const origin = () =>
   requiredString().pipe(
     z
@@ -47,19 +43,14 @@ export const envSchema = databaseEnvSchema.extend({
     error: 'must be one of: development, production',
   }),
   PORT: port(),
-  // The web app's origin: the only one allowed by CORS.
   WEB_ORIGIN: origin(),
-  // Reverse proxies in front of the API (Next.js dev rewrite, Caddy in production),
-  // so req.ip is the client's address. 0 when the API is exposed directly.
+  // Proxy hops in front of the API; 0 when it is exposed directly.
   TRUST_PROXY_HOPS: nonNegativeInt(),
-  // Signs the access-token JWTs (HS256). 32+ bytes, used exactly as given: never padded or hashed.
-  // Generate: node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+  // HS256 key, used exactly as given (never padded or hashed to fit).
   JWT_ACCESS_SECRET: requiredString().refine(
     (value) => Buffer.byteLength(value, 'utf8') >= 32,
     'must be at least 32 bytes (HS256 key)',
   ),
-  // Secret path segment for the API docs: /api/docs/<DOCS_SECRET>. URL-safe, at least
-  // 32 characters, so it can't be guessed. Generate: node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
   DOCS_SECRET: requiredString()
     .min(32, 'must be at least 32 characters')
     .regex(/^[\w-]+$/, 'must only contain letters, digits, "_" and "-" (URL-safe)'),

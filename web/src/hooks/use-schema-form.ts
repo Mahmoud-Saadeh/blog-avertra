@@ -10,21 +10,15 @@ import { type FieldErrors, serverFieldErrors, zodFieldErrors } from '@/lib/form-
 type SubmitResult<T> = { data?: T; error?: FetchBaseQueryError | SerializedError };
 
 interface Options<S extends z.ZodType, T> {
-  /** A shared zod schema: the form runs the same rules as the API. */
   schema: S;
-  /** The form's field names, to put API validation errors on the right input. */
   fields: readonly string[];
-  /** Calls the API, e.g. an RTK Query mutation trigger. */
   submit: (values: z.output<S>) => Promise<SubmitResult<T>>;
   onSuccess: (data: T) => void;
   /** Puts a known API error code on a field (e.g. EMAIL_TAKEN → email). */
   codeToField?: Record<string, string>;
 }
 
-/**
- * Submit flow for every form: validate the form data with the shared zod schema first,
- * then call the API and map its errors onto the fields, or onto the form as a whole.
- */
+/** Validates with the shared schema, calls the API, then maps its errors onto the fields. */
 export function useSchemaForm<S extends z.ZodType, T>({
   schema,
   fields,

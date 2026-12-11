@@ -3,9 +3,8 @@ import { apiUrl } from '@/lib/server-env';
 import { POST_REVALIDATE_SECONDS, postTag } from '../post-cache';
 
 /**
- * Server only: one post for the post page, cached (ISR) under its tag. Returns null when
- * the post doesn't exist; any other failure throws, so the page shows its error boundary.
- * Next.js dedupes this between generateMetadata and the page within one render.
+ * Server only: one post, cached under its tag. Null when it doesn't exist; other failures
+ * throw, so the page shows its error boundary.
  */
 export async function fetchPost(slug: string): Promise<PostDetail | null> {
   const response = await fetch(`${apiUrl()}/api/v1/posts/${encodeURIComponent(slug)}`, {

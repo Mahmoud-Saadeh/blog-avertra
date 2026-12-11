@@ -1,12 +1,9 @@
 import { z } from 'zod';
 
-/** Dates leave the API as ISO strings. Response schemas only: they parse what the API returns. */
+/** For response schemas: dates leave the API as ISO strings. */
 export const isoDate = z.date().transform((date) => date.toISOString());
 
-/**
- * The only user shape that leaves the API. z.object drops every other key, so
- * passwordHash (or any column added later) can't reach a response.
- */
+/** The only user shape that leaves the API: other keys, passwordHash included, are dropped. */
 export const publicUserSchema = z.object({
   id: z.string(),
   name: z.string(),

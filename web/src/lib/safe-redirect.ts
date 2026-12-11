@@ -1,8 +1,8 @@
 const SAME_ORIGIN = 'http://same.invalid';
 
 /**
- * Where to go after signing in: only a path on this site. The URL parser applies the
- * browser's rules (drops tabs and newlines, reads \ as /), so tricks like //evil.example
+ * Where to go after signing in: only a path on this site. Parsed with the browser's own
+ * rules, so tricks like //evil.example or /\evil.example land off-site and are refused.
  */
 export function safeRedirect(next: string | string[] | undefined, fallback = '/') {
   if (typeof next !== 'string') return fallback;

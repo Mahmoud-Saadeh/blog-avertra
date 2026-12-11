@@ -6,17 +6,14 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
-import type { UserRecord } from '../../users/types/user-record.type.js';
 import { UsersService } from '../../users/users.service.js';
 import { AuthCookies } from '../auth-cookies.js';
-import type { PublicOptions } from '../interfaces/public-options.interface.js';
 import { PUBLIC_KEY } from '../decorators/public.decorator.js';
 import { TokenService } from '../tokens/token.service.js';
 
 /**
- * Global guard (APP_GUARD): every route needs a signed-in user unless @Public().
- * Loads the user from the database on every request, so a deleted account loses
- * access at once instead of when its token expires.
+ * Every route needs a signed-in user unless @Public(). The user is loaded on every request,
+ * so a deleted account loses access at once, not when its token expires.
  */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -28,25 +25,20 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const isPublic = this.reflector.getAllAndOverride<PublicOptions | undefined>(PUBLIC_KEY, [
+    const isPublic = this.reflector.getAllAndOverride<boolean | undefined>(PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
-    if (isPublic && !isPublic.optionalUser) return true;
+    if (isPublic) return true;
 
     const request = context.switchToHttp().getRequest<Request>();
     const token = this.cookies.accessToken(request);
-
-    if (isPublic?.optionalUser) {
-      // A bad or expired token on an optional route just means "anonymous".
-      request.user = token ? await this.userFrom(token) : null;
-      return true;
-    }
-
     if (!token) {
       throw new UnauthorizedException({ message: 'Not signed in', code: 'UNAUTHENTICATED' });
     }
-    const user = await this.userFrom(token);
+
+    const userId = await this.tokenService.verifyAccess(token);
+    const user = userId ? await this.usersService.findById(userId) : null;
     if (!user) {
       // Expired, tampered with, or the account is gone. The client refreshes and retries once.
       throw new UnauthorizedException({
@@ -56,10 +48,5 @@ export class JwtAuthGuard implements CanActivate {
     }
     request.user = user;
     return true;
-  }
-
-  private async userFrom(token: string): Promise<UserRecord | null> {
-    const userId = await this.tokenService.verifyAccess(token);
-    return userId ? this.usersService.findById(userId) : null;
   }
 }

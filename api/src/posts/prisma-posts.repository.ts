@@ -9,8 +9,6 @@ import type { PostRecord } from './types/post-record.type.js';
 import { PostsRepository } from './posts.repository.js';
 import type { PostListItem } from './types/post-list-item.type.js';
 
-// Every query loads the author's public fields in the same query (no N+1).
-// Must match PostRecord: the return types below fail to compile if they drift apart.
 const withAuthor = {
   author: { select: { id: true, name: true } },
 } as const satisfies Prisma.PostInclude;
@@ -48,8 +46,7 @@ export class PrismaPostsRepository extends PostsRepository {
     }
     const backward = cursor?.direction === 'prev';
     if (cursor) {
-      // (createdAt, id) < cursor going forward, > cursor going back: the id breaks
-      // ties between equal timestamps.
+      // (createdAt, id) < cursor going forward, > going back; the id breaks ties.
       const op = backward ? 'gt' : 'lt';
       where.push({
         OR: [
@@ -59,8 +56,7 @@ export class PrismaPostsRepository extends PostsRepository {
       });
     }
 
-    // Going back, read the rows nearest the cursor (oldest first) so `take` cuts
-    // the far end, then flip them to the usual newest-first order.
+    // Going back, read nearest the cursor first so `take` cuts the far end, then flip.
     const rows = await this.prismaService.post.findMany({
       where: { AND: where },
       orderBy: backward ? [...oldestFirst] : [...newestFirst],
@@ -73,7 +69,6 @@ export class PrismaPostsRepository extends PostsRepository {
 
   async update(id: string, authorId: string, changes: PostChanges): Promise<PostRecord | null> {
     try {
-      // authorId in the WHERE: a post that changed owner or was deleted meanwhile isn't touched.
       return await this.prismaService.post.update({
         where: { id, authorId },
         data: changes,

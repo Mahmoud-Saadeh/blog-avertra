@@ -9,7 +9,7 @@ export const authApi = baseApi.injectEndpoints({
     }),
     login: build.mutation<PublicUser, LoginInput>({
       query: (body) => ({ url: '/auth/login', method: 'POST', body }),
-      // Cached posts were fetched as someone else (likedByMe, ownership): refetch them.
+      // "My posts" may still hold the previous user's posts.
       invalidatesTags: ['Post'],
     }),
     register: build.mutation<PublicUser, RegisterInput>({
@@ -20,7 +20,7 @@ export const authApi = baseApi.injectEndpoints({
       query: () => ({ url: '/auth/logout', method: 'POST' }),
       async onQueryStarted(_, { dispatch, queryFulfilled }) {
         await queryFulfilled.catch(() => undefined);
-        // Drop everything cached for the signed-in user, whatever the server answered.
+        // Drop the user's cached data, whatever the server answered.
         dispatch(baseApi.util.resetApiState());
       },
     }),

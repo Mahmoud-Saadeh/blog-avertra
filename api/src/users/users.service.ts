@@ -8,10 +8,8 @@ import { UsersRepository } from './users.repository.js';
 export class UsersService {
   constructor(private readonly usersRepository: UsersRepository) {}
 
-  /** 409 EMAIL_TAKEN when the email is registered. */
   async create(data: NewUser): Promise<UserRecord> {
     try {
-      // Insert and let the unique index decide: a lookup first would race.
       return await this.usersRepository.create(data);
     } catch (error) {
       if (isUniqueViolation(error)) {

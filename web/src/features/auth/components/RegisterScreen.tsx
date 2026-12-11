@@ -5,16 +5,12 @@ import { AuthFormSkeleton } from './AuthFormSkeleton';
 import { AuthSwitchLink } from './AuthSwitchLink';
 import { RegisterForm } from './RegisterForm';
 
-/**
- * Static shell + client-rendered holes: the card is prerendered into the page's HTML; the
- * parts that read ?next= render in the browser, each behind its own <Suspense> fallback
- * (a skeleton for the form, the same link without ?next= for the footer).
- */
+/** Prerendered card; the parts that read ?next= render in the browser, behind <Suspense>. */
 export function RegisterScreen() {
   return (
     <AuthCard
       title="Create an account"
-      description="Sign up to publish posts and join the discussion."
+      description="Sign up to publish and manage your own posts."
       footer={
         <>
           Already have an account?{' '}

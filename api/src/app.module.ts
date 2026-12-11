@@ -16,20 +16,15 @@ import { RateLimitModule } from './rate-limit/rate-limit.module.js';
   imports: [
     ConfigModule,
     DatabaseModule,
-    // Order matters: global guards run in import order. Authentication first, so
-    // the rate limiter can count signed-in users per account.
+    // Global guards run in import order: auth first, so rate limits can count per user.
     AuthModule,
     RateLimitModule,
     HealthModule,
     PostsModule,
   ],
   providers: [
-    // Registered as providers (not app.useGlobal*) so they get DI and apply in
-    // tests that build the app from AppModule too.
-    // Validates @Body({ schema }), @Query({ schema }) and @Param(name, { schema }) with zod.
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
-    // Shapes responses with the zod schema a route declares in @SerializeOptions({ schema }):
-    // unknown keys are dropped, dates become ISO strings. Routes without one pass through.
+    // Applies each route's @SerializeOptions({ schema }): unknown keys are dropped.
     { provide: APP_INTERCEPTOR, useClass: StandardSchemaSerializerInterceptor },
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
   ],

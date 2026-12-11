@@ -2,7 +2,6 @@ import { Loader2Icon } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
 
-/** Submit button that is disabled and shows a spinner while the request runs. */
 export function SubmitButton({
   pending,
   children,

@@ -10,8 +10,6 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../auth/decorators/public.decorator.js';
 import { DatabaseHealthIndicator } from './database.health.js';
 
-// Outside the /api/v1 prefix (see configureApp), so probes don't depend on the API version.
-// Probes need no session and must never be rate limited (Docker and Caddy call them often).
 @Public()
 @SkipThrottle()
 @ApiTags('health')
@@ -22,7 +20,7 @@ export class HealthController {
     private readonly database: DatabaseHealthIndicator,
   ) {}
 
-  /** Liveness: the process is up. Never touches dependencies: restarting doesn't fix a database. */
+  /** Liveness only: restarting the API doesn't fix a database, so no checks here. */
   @Get('health')
   @ApiOperation({ summary: 'Liveness: the process is up (no dependency checks)' })
   @ApiOkResponse({ description: '{ "status": "ok" }' })
@@ -30,9 +28,8 @@ export class HealthController {
     return { status: 'ok' };
   }
 
-  /** Readiness: the API can serve requests. 503 while the database is unreachable or during shutdown. */
   @Get('ready')
-  // Terminus would document its own 503 body; ours goes through the exception filter.
+  // The 503 body comes from our exception filter, not from Terminus.
   @HealthCheck({ swaggerDocumentation: false })
   @ApiOperation({ summary: 'Readiness: the API can serve requests (database reachable)' })
   @ApiOkResponse({ description: 'All checks are up' })
@@ -51,8 +48,7 @@ export class HealthController {
   }
 }
 
-// Keeps the standard error shape but says which check failed ("database: down").
-// Only check names and statuses: driver messages can contain hosts or credentials.
+// Check names and statuses only: driver messages can contain hosts or credentials.
 function notReady(result: HealthCheckResult): ServiceUnavailableException {
   const failed = Object.entries(result.error ?? {}).map(
     ([name, check]) => `${name}: ${check?.status ?? 'down'}`,

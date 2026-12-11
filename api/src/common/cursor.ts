@@ -7,10 +7,7 @@ export interface Cursor {
   id: string;
 }
 
-/**
- * A cursor plus the way to move from it: `next` reads the older items after it,
- * `prev` the newer items before it.
- */
+/** `next` reads the older items after the cursor, `prev` the newer ones before it. */
 export interface PageCursor extends Cursor {
   direction: 'next' | 'prev';
 }
@@ -21,7 +18,7 @@ const cursorShape = z.object({
   direction: z.enum(['next', 'prev']),
 });
 
-/** Opaque to clients: base64url JSON, so the format can change without breaking them. */
+/** Opaque to clients (base64url JSON), so the format can change. */
 export function encodeCursor(
   { createdAt, id }: Cursor,
   direction: PageCursor['direction'],
@@ -31,7 +28,6 @@ export function encodeCursor(
   ).toString('base64url');
 }
 
-/** 400 INVALID_CURSOR for anything this API didn't produce. */
 export function decodeCursor(value: string): PageCursor {
   try {
     const json: unknown = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
@@ -43,14 +39,8 @@ export function decodeCursor(value: string): PageCursor {
 }
 
 /**
- * Turns `limit + 1` rows (newest first) into a page: the extra row only signals
- * that more exist in the direction we moved. No COUNT(*), and new rows arriving
- * between requests don't shift the pages.
- *
- * - Moving forward (`next`, or the first page), the extra row is the last one.
- *   Newer items exist only if we came from a cursor.
- * - Moving back (`prev`), the extra row is the first one. Older items always
- *   exist: the page we came from.
+ * Turns `limit + 1` rows (newest first) into a page. The extra row only says that more exist
+ * in the direction we moved; going back, older items always exist (we came from them).
  */
 export function toPage<T extends Cursor>(rows: T[], limit: number, cursor?: PageCursor) {
   const backward = cursor?.direction === 'prev';

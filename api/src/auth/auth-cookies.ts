@@ -12,18 +12,14 @@ import {
 } from './auth.constants.js';
 import type { AuthTokens } from './tokens/interfaces/auth-tokens.interface.js';
 
-/** The one place that knows the auth cookies' names and flags. */
 @Injectable()
 export class AuthCookies {
   private readonly base: CookieOptions;
 
   constructor(configService: ConfigService<Env, true>) {
     this.base = {
-      // Not readable from JavaScript, so an XSS bug can't steal the tokens.
       httpOnly: true,
-      // Not sent on cross-site POSTs (first CSRF defence; app.enableCsrfProtection is the second).
       sameSite: 'lax',
-      // HTTPS only in production; local development runs on plain http://localhost.
       secure: configService.get('NODE_ENV', { infer: true }) === 'production',
     };
   }
@@ -39,8 +35,7 @@ export class AuthCookies {
       path: REFRESH_COOKIE_PATH,
       maxAge: REFRESH_TOKEN_TTL_MS,
     });
-    // No credential, only "a session exists", so it may be readable from JavaScript: the web
-    // app checks it in the browser (pages stay static) and in proxy.ts (redirects).
+    // Holds no credential, so the web app may read it (see SESSION_HINT_COOKIE).
     res.cookie(SESSION_HINT_COOKIE, '1', {
       ...this.base,
       httpOnly: false,

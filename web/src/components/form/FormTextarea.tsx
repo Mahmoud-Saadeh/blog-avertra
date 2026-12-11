@@ -9,7 +9,7 @@ export interface FormTextareaProps extends ComponentProps<typeof Textarea> {
   error?: string;
 }
 
-/** FormField's multi-line twin: shadcn Field + Textarea with label, hint and error wired up. */
+/** FormField for multi-line text. */
 export function FormTextarea({ label, description, error, ...props }: FormTextareaProps) {
   const id = useId();
   const hintId = `${id}-hint`;

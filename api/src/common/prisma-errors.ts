@@ -4,11 +4,6 @@ import { Prisma } from '../generated/prisma/client.js';
 const UNIQUE_VIOLATION = 'P2002';
 const RECORD_NOT_FOUND = 'P2025';
 
-/**
- * A unique constraint failed (e.g. a taken email or slug). Services catch this
- * after inserting instead of checking first, because a lookup-then-insert lets
- * two concurrent requests both pass.
- */
 export function isUniqueViolation(error: unknown): error is Prisma.PrismaClientKnownRequestError {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === UNIQUE_VIOLATION;
 }

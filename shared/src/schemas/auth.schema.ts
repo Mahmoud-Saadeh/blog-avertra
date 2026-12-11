@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
-// Trim and lower-case first, then check the format: z.email().trim() would reject
-// "ada@example.com " (autofill often adds the space) before trimming it.
+// Trim and lower-case before checking the format: autofill often adds a trailing space.
 export const emailSchema = z
   .string()
   .trim()
@@ -21,7 +20,7 @@ export const registerSchema = z.object({
   password: passwordSchema,
 });
 
-// Strength rules apply at sign-up only, so login never rejects an existing password shape.
+// Strength rules apply at sign-up only.
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'Password is required').max(128),

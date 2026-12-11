@@ -22,7 +22,7 @@ export const updatePostSchema = z
 export const postIdSchema = z.uuid('Invalid post id');
 export const postSlugSchema = z.string().trim().min(1).max(200);
 
-// Responses: the API returns posts in exactly these shapes (unknown keys are dropped).
+// Response shapes: unknown keys are dropped.
 export const postSummarySchema = z.object({
   id: z.string(),
   title: z.string(),

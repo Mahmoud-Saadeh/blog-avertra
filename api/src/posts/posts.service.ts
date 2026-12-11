@@ -15,15 +15,13 @@ import { slugify, withRandomSuffix } from './slug.js';
 const EXCERPT_LENGTH = 200;
 const SLUG_ATTEMPTS = 3;
 
-/** Post rules: slugs, excerpts, paging, and that only the author changes a post. */
 @Injectable()
 export class PostsService {
   constructor(private readonly postsRepository: PostsRepository) {}
 
   async create(authorId: string, input: CreatePostInput): Promise<PostRecord> {
     const base = slugify(input.title);
-    // Insert and let the unique index decide; on a collision retry with a random
-    // suffix. A lookup first would race with a concurrent post of the same title.
+    // Insert and let the unique index decide (a lookup first would race); retry on a clash.
     for (let attempt = 0; attempt < SLUG_ATTEMPTS; attempt++) {
       try {
         return await this.postsRepository.create({
@@ -40,7 +38,6 @@ export class PostsService {
     throw new ConflictException({ message: 'Could not create a unique URL for this post' });
   }
 
-  /** Newest first. `q` searches titles and content. */
   async list(query: ListPostsQuery, authorId?: string) {
     const cursor = query.cursor ? decodeCursor(query.cursor) : undefined;
     const rows = await this.postsRepository.list({
@@ -62,7 +59,6 @@ export class PostsService {
     return post;
   }
 
-  /** 404 if missing, 403 if it's someone else's. The slug stays, so links keep working. */
   async update(id: string, userId: string, input: UpdatePostInput): Promise<PostRecord> {
     await this.findOwned(id, userId);
     const changes: PostChanges = { ...input };

@@ -5,7 +5,6 @@ import { UsersService } from './users.service.js';
 
 @Module({
   providers: [{ provide: UsersRepository, useClass: PrismaUsersRepository }, UsersService],
-  // The repository stays private: other modules go through the service.
   exports: [UsersService],
 })
 export class UsersModule {}

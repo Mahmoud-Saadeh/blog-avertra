@@ -6,10 +6,6 @@ import { PrismaPostsRepository } from './prisma-posts.repository.js';
 
 @Module({
   controllers: [PostsController],
-  providers: [
-    PostsService,
-    // The service asks for the contract; this line picks the implementation.
-    { provide: PostsRepository, useClass: PrismaPostsRepository },
-  ],
+  providers: [PostsService, { provide: PostsRepository, useClass: PrismaPostsRepository }],
 })
 export class PostsModule {}

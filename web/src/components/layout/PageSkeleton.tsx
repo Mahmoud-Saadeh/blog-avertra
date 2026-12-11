@@ -1,6 +1,5 @@
 import { Skeleton } from '@/components/ui/skeleton';
 
-/** Generic placeholder while a page's content is not ready to render. */
 export function PageSkeleton() {
   return (
     <div className="flex flex-col gap-4" aria-hidden>

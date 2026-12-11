@@ -5,11 +5,7 @@ import { AuthFormSkeleton } from './AuthFormSkeleton';
 import { AuthSwitchLink } from './AuthSwitchLink';
 import { LoginForm } from './LoginForm';
 
-/**
- * Static shell + client-rendered holes: the card is prerendered into the page's HTML; the
- * parts that read ?next= render in the browser, each behind its own <Suspense> fallback
- * (a skeleton for the form, the same link without ?next= for the footer).
- */
+/** Prerendered card; the parts that read ?next= render in the browser, behind <Suspense>. */
 export function LoginScreen() {
   return (
     <AuthCard

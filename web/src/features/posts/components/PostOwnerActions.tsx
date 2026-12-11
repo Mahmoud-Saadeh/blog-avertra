@@ -8,10 +8,7 @@ import { selectCurrentUser } from '@/features/auth';
 import { useAppSelector } from '@/store/hooks';
 import { DeletePostButton } from './DeletePostButton';
 
-/**
- * Edit and delete, shown only to the post's author. The page around it is cached for
- * everyone, so who may edit is decided here in the browser (the API enforces it anyway).
- */
+/** The page is cached for everyone, so the author check runs here, in the browser. */
 export function PostOwnerActions({
   post,
 }: {

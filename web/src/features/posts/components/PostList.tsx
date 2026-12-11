@@ -8,7 +8,6 @@ import { useGetPostsInfiniteQuery } from '../api/posts-api';
 import { PostFeed } from './PostFeed';
 import { PostSearch } from './PostSearch';
 
-/** The home page feed: newest posts first, searchable, "Load more" for older ones. */
 export function PostList() {
   const q = useSearchParams().get('q')?.trim() || undefined;
   const query = useGetPostsInfiniteQuery({ q });

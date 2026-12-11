@@ -4,8 +4,7 @@ import { DatabaseHealthIndicator } from './database.health.js';
 import { HealthController } from './health.controller.js';
 
 @Module({
-  // On SIGTERM, /ready answers 503 for this long before Nest closes, so the
-  // proxy stops sending traffic first.
+  // On SIGTERM, /ready fails for 2 s before shutdown, so traffic drains first.
   imports: [TerminusModule.forRoot({ gracefulShutdownTimeoutMs: 2_000 })],
   controllers: [HealthController],
   providers: [DatabaseHealthIndicator],

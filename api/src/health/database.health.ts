@@ -4,8 +4,6 @@ import { PrismaService } from '../database/prisma.service.js';
 
 @Injectable()
 export class DatabaseHealthIndicator {
-  // The check's name in /ready ("database": { "status": "up" }). It lives here,
-  // next to the check, because this indicator can only ever check this one client.
   private static readonly KEY = 'database';
 
   constructor(
@@ -21,7 +19,6 @@ export class DatabaseHealthIndicator {
         .attempt(async () => {
           await this.prismaService.$queryRaw`SELECT 1`;
         })
-        // A hung database must fail the probe, not hang it.
         .withTimeout(1_000)
     );
   }

@@ -2,10 +2,7 @@ import type { PostDetail } from '@blog/shared';
 import { formatDate } from '@/lib/format-date';
 import { PostOwnerActions } from './PostOwnerActions';
 
-/**
- * A full post. A server component: its HTML is part of the cached (ISR) page.
- * Content is plain text rendered as text (never as HTML), so it can't inject markup.
- */
+/** Content is rendered as text, never as HTML, so a post can't inject markup. */
 export function PostArticle({ post }: { post: PostDetail }) {
   const edited = post.updatedAt !== post.createdAt;
   return (

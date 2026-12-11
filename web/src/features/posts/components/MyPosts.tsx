@@ -8,7 +8,6 @@ import { useGetMyPostsInfiniteQuery } from '../api/posts-api';
 import { DeletePostButton } from './DeletePostButton';
 import { PostFeed } from './PostFeed';
 
-/** The signed-in user's posts, newest first, each with edit and delete. */
 export function MyPosts() {
   const query = useGetMyPostsInfiniteQuery();
 

@@ -13,7 +13,7 @@ import { useSchemaForm } from '@/hooks/use-schema-form';
 import { refreshPostPage } from '../actions';
 import { useCreatePostMutation, useUpdatePostMutation } from '../api/posts-api';
 
-/** Writes a new post, or edits `post` when given. Validates with the API's own schema. */
+/** Writes a new post, or edits `post` when given. */
 export function PostForm({ post }: { post?: PostDetail }) {
   const router = useRouter();
   const [createPost, created] = useCreatePostMutation();
@@ -26,7 +26,8 @@ export function PostForm({ post }: { post?: PostDetail }) {
     fields: ['title', 'content'],
     submit: (values) => (post ? updatePost({ id: post.id, changes: values }) : createPost(values)),
     onSuccess: async (saved: PostDetail) => {
-      if (post) await refreshPostPage(saved.slug);
+      // After a create too: a visit before the post existed may have cached a 404 at its URL.
+      await refreshPostPage(saved.slug);
       toast.success(post ? 'Post updated' : 'Post published');
       router.push(`/posts/${saved.slug}`);
     },

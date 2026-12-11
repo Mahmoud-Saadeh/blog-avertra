@@ -4,7 +4,6 @@ const formatter = new Intl.DateTimeFormat('en-US', {
   timeZone: 'UTC',
 });
 
-/** "Dec 10, 2026" from an ISO date string. */
 export function formatDate(iso: string): string {
   return formatter.format(new Date(iso));
 }

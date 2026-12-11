@@ -20,7 +20,7 @@ export const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    /** No session hint cookie: the visitor never signed in (or signed out), no need to ask. */
+    /** No session hint cookie: nothing to ask the API. */
     noSessionFound: () => signedOut,
   },
   extraReducers: (builder) => {

@@ -1,10 +1,10 @@
 model Post {
   id        String   @id @default(uuid(7)) @db.Uuid
   title     String
-  // URL key (/posts/my-first-post). Set once from the title; editing the title keeps it, so links don't break.
+  // Set once from the title; editing the title keeps it, so links don't break.
   slug      String   @unique
   content   String
-  // The start of the content, stored so lists don't load every full post.
+  // Stored, so lists don't load the full content.
   excerpt   String
   authorId  String   @map("author_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -12,7 +12,7 @@ model Post {
 
   author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
-  // Cursor paging, newest first: WHERE (created_at, id) < cursor ORDER BY created_at DESC, id DESC.
+  // Cursor paging, newest first.
   @@index([createdAt(sort: Desc), id(sort: Desc)])
   // "My posts": the same order, for one author.
   @@index([authorId, createdAt(sort: Desc), id(sort: Desc)])

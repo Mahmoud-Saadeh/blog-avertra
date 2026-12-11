@@ -10,7 +10,6 @@ import { errorMessage } from '@/lib/api-error';
 import { PostCard } from './PostCard';
 import { PostListSkeleton } from './PostListSkeleton';
 
-/** The parts of an RTK Query infinite query result that a feed needs. */
 export interface FeedQuery {
   data?: { pages: CursorPage<PostSummary>[] };
   isLoading: boolean;
@@ -22,10 +21,7 @@ export interface FeedQuery {
   refetch: () => unknown;
 }
 
-/**
- * A paged list of posts with "Load more" (cursor paging), plus its loading, error and
- * empty states. Shared by the home page and My posts.
- */
+/** Posts with "Load more", and the loading, error and empty states. Home page and My posts. */
 export function PostFeed({
   query,
   empty,

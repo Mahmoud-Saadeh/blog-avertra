@@ -34,9 +34,7 @@ import { TokenService } from './tokens/token.service.js';
     PasswordHasher,
     { provide: RefreshTokenRepository, useClass: PrismaRefreshTokenRepository },
     AuthCookies,
-    // Every route requires a signed-in user unless @Public(). Global guards run in
-    // module import order: AuthModule comes before RateLimitModule in AppModule,
-    // so the throttler already knows the user.
+    // Global: every route needs a signed-in user unless @Public().
     { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
 })

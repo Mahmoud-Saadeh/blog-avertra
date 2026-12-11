@@ -6,7 +6,7 @@ import type { FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-/** Search box for the home page. The query lives in the URL (?q=), so results can be shared. */
+/** The query lives in the URL (?q=), so results can be shared. */
 export function PostSearch({ q }: { q?: string }) {
   const router = useRouter();
 

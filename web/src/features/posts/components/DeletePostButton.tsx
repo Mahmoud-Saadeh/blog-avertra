@@ -18,7 +18,6 @@ import { errorMessage } from '@/lib/api-error';
 import { refreshPostPage } from '../actions';
 import { useDeletePostMutation } from '../api/posts-api';
 
-/** Delete with a confirmation dialog. The dialog stays open (and busy) until the API answers. */
 export function DeletePostButton({
   post,
   onDeleted,
@@ -35,7 +34,6 @@ export function DeletePostButton({
       toast.error(errorMessage(error, 'Could not delete the post.'));
       return;
     }
-    // The cached post page would keep showing the post until its ISR interval ends.
     await refreshPostPage(post.slug);
     setOpen(false);
     toast.success('Post deleted');
@@ -53,7 +51,7 @@ export function DeletePostButton({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete this post?</AlertDialogTitle>
-          <AlertDialogDescription>
+          <AlertDialogDescription className="wrap-anywhere">
             “{post.title}” will be removed for good. This can’t be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>

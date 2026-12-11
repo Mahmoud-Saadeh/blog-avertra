@@ -9,9 +9,8 @@ import { PostsRepository } from '../src/posts/posts.repository.js';
 import type { PostListItem } from '../src/posts/types/post-list-item.type.js';
 
 /**
- * The second implementation of PostsRepository: same contract, kept in memory.
- * Service tests run against it, so they check real behaviour (slug collisions,
- * paging, ownership) without a database or per-call mocks.
+ * PostsRepository in memory: service tests check real behaviour (slugs, paging, ownership)
+ * without a database.
  */
 export class InMemoryPostsRepository extends PostsRepository {
   readonly posts: PostRecord[] = [];
@@ -59,7 +58,6 @@ export class InMemoryPostsRepository extends PostsRepository {
           post.title.toLowerCase().includes(needle) ||
           post.content.toLowerCase().includes(needle),
       )
-      // After the cursor going forward, before it going back.
       .filter((post) => !cursor || compareNewestFirst(post, cursor) * (backward ? -1 : 1) > 0)
       // Nearest the cursor first, so take cuts the far end.
       .sort((a, b) => compareNewestFirst(a, b) * (backward ? -1 : 1))

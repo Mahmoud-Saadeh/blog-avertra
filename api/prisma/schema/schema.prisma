@@ -1,5 +1,4 @@
-// Generator and datasource only. Each feature adds its own models in a
-// separate file in this folder (user.prisma, post.prisma, ...).
+// Generator and datasource only; each model has its own file in this folder.
 
 generator client {
   provider            = "prisma-client"

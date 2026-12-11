@@ -1,11 +1,9 @@
-// One row per refresh token ever issued. Rotation marks the used row revoked and
-// inserts its successor in the same family; presenting a revoked token again means
-// it was stolen, and the whole family (that sign-in) is revoked.
+// One row per token issued; rotation revokes the used row and adds its successor.
 model RefreshToken {
   id        String    @id @default(uuid(7)) @db.Uuid
   // SHA-256 of the token: the token itself is never stored.
   tokenHash String    @unique @map("token_hash")
-  // Shared by every token of one sign-in (a random UUID).
+  // Shared by every token of one sign-in.
   family    String    @db.Uuid
   userId    String    @map("user_id") @db.Uuid
   expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)

@@ -1,12 +1,11 @@
-# Production stack, from the images the CI deploy job publishes to GitHub Container Registry.
-# Uses the same root .env as development (see .env.example).
+# Production stack, from the images the CI deploy job publishes (same root .env as development):
 #
 #   docker compose -f docker-compose.prod.yml pull                # get the published images
 #   docker compose -f docker-compose.prod.yml run --rm migrate    # apply pending migrations
-#   docker compose -f docker-compose.prod.yml up -d               # start db, api and web
+#   docker compose -f docker-compose.prod.yml up -d               # start the stack
 #
-# Without the registry: add --build to `run` and `up` to build the same images locally.
-# Only the web app is published on the host; the API is reached through its /api rewrite.
+# Add --build to `run` and `up` to build the images locally instead.
+# Requests flow caddy → web → (/api rewrite) → api; only caddy is published on the host.
 
 name: blog-avertra-prod
 
@@ -31,7 +30,7 @@ services:
       timeout: 5s
       retries: 10
 
-  # One-shot: applies pending Prisma migrations, then exits. Run it before (re)starting api.
+  # One-shot: applies pending migrations, then exits. Run it before (re)starting api.
   migrate:
     image: '${IMAGE_PREFIX:?IMAGE_PREFIX is not set (copy .env.example to .env)}-migrate:${IMAGE_TAG:?IMAGE_TAG is not set (copy .env.example to .env)}'
     build:
@@ -68,18 +67,27 @@ services:
     build:
       context: .
       dockerfile: web/Dockerfile
-      # The /api/* rewrite target is fixed at build time: the api service on this network.
+      # The /api/* rewrite target is fixed at build time.
       args:
         API_URL: http://api:4000
     restart: unless-stopped
     environment:
-      # Server-side fetches (the ISR post page) call the API directly.
+      # Server-side fetches (the post page) call the API directly.
       API_URL: http://api:4000
-    ports:
-      - '3000:3000'
     depends_on:
       api:
         condition: service_healthy
+
+  # Sets X-Forwarded-For to the client's address, dropping any value the client sent. The web
+  # app's rewrite passes it on as is, so the API's rate limits count each client separately.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from :3000 --to web:3000
+    ports:
+      - '3000:3000'
+    depends_on:
+      - web
 
 volumes:
   db-data:

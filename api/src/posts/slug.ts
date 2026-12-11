@@ -2,14 +2,11 @@ import { randomBytes } from 'node:crypto';
 
 const MAX_LENGTH = 80;
 
-/**
- * "Hello, World!" → "hello-world". Keeps letters of any script, so an Arabic
- * title still gets a readable slug instead of an empty one; drops accents and marks.
- */
+/** "Café, World!" → "cafe-world". Letters of any script are kept, so Arabic titles work too. */
 export function slugify(title: string): string {
   const slug = title
     .normalize('NFKD')
-    .replace(/\p{M}/gu, '') // accents and diacritics: "café" → "cafe"
+    .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '')
@@ -18,7 +15,6 @@ export function slugify(title: string): string {
   return slug || 'post';
 }
 
-/** "hello-world" → "hello-world-3f9a1c": used when the plain slug is taken. */
 export function withRandomSuffix(slug: string): string {
   return `${slug}-${randomBytes(3).toString('hex')}`;
 }

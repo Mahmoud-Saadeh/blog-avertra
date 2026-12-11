@@ -1,10 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-/**
- * Site header. The actions come in as children (the app passes the auth feature's menu),
- * so shared layout code doesn't depend on a feature.
- */
+/** Actions come in as children, so shared layout code doesn't depend on a feature. */
 export function Header({ children }: { children: ReactNode }) {
   return (
     <header className="border-b">

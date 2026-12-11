@@ -11,7 +11,7 @@ import { useLoginMutation } from '../api/auth-api';
 import { useRedirectTarget } from '../hooks/use-redirect-target';
 import { RedirectIfSignedIn } from './RedirectIfSignedIn';
 
-/** Reads ?next= from the URL: render it inside <Suspense> (see LoginScreen). */
+/** Reads ?next=: render it inside <Suspense>. */
 export function LoginForm() {
   const router = useRouter();
   const redirectTo = useRedirectTarget();

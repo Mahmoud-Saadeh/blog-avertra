@@ -8,10 +8,8 @@ import type { NewRefreshToken } from './types/new-refresh-token.type.js';
 import { RefreshTokenRepository } from './refresh-token.repository.js';
 
 /**
- * Access tokens: JWTs carrying only the user id (roles and names are read from
- * the database on each request). Refresh tokens: random strings, stored hashed,
- * rotated on every use. A spent token presented again means someone copied it,
- * so the whole sign-in (its family) is revoked and both parties must sign in again.
+ * Refresh tokens are random, stored hashed and rotated on every use. A spent one presented
+ * again means someone copied it, so its whole sign-in (the family) is revoked.
  */
 @Injectable()
 export class TokenService {
@@ -22,14 +20,12 @@ export class TokenService {
     private readonly refreshTokenRepository: RefreshTokenRepository,
   ) {}
 
-  /** A new pair. Without a family, this starts a new sign-in. */
   async issue(userId: string, family: string = randomUUID()): Promise<AuthTokens> {
     const { token, record } = newRefreshToken(userId, family);
     await this.refreshTokenRepository.create(record);
     return { accessToken: await this.signAccess(userId), refreshToken: token };
   }
 
-  /** Spends a refresh token and returns its successor. 401 for anything but a live token. */
   async rotate(refreshToken: string): Promise<{ userId: string; tokens: AuthTokens }> {
     const now = new Date();
     const stored = await this.refreshTokenRepository.findByHash(sha256(refreshToken));
@@ -42,7 +38,7 @@ export class TokenService {
 
     const { token, record } = newRefreshToken(stored.userId, stored.family);
     if (!(await this.refreshTokenRepository.rotate(stored.id, record, now))) {
-      // Spent by a concurrent request between our read and write: treat it as reuse too.
+      // Spent by a concurrent request since we read it: also reuse.
       await this.revokeStolenFamily(stored.family, stored.userId, now);
       throw invalidRefreshToken();
     }
@@ -53,13 +49,11 @@ export class TokenService {
     };
   }
 
-  /** Ends the sign-in the token belongs to. Unknown tokens are ignored (sign-out is idempotent). */
   async revoke(refreshToken: string): Promise<void> {
     const stored = await this.refreshTokenRepository.findByHash(sha256(refreshToken));
     if (stored) await this.refreshTokenRepository.revokeFamily(stored.family, new Date());
   }
 
-  /** The user id of a valid access token, or null (bad signature, expired, malformed). */
   async verifyAccess(accessToken: string): Promise<string | null> {
     try {
       const { sub } = await this.jwtService.verifyAsync<AccessTokenClaims>(accessToken);
@@ -80,7 +74,7 @@ export class TokenService {
 }
 
 function newRefreshToken(userId: string, family: string) {
-  // 256 bits of randomness: unguessable, so a plain SHA-256 (no salt, no slow hash) is enough to store it.
+  // 256 random bits: a plain SHA-256 is enough to store it (no salt or slow hash needed).
   const token = randomBytes(32).toString('base64url');
   const record: NewRefreshToken = {
     tokenHash: sha256(token),

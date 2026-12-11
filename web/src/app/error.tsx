@@ -2,7 +2,6 @@
 
 import { Button } from '@/components/ui/button';
 
-/** Unexpected failures while rendering a page (e.g. the API is down). */
 export default function ErrorPage({ retry }: { error: unknown; retry: () => void }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-4 px-4 py-16 text-center">

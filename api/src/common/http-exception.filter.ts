@@ -17,12 +17,8 @@ interface HttpExceptionBody {
 }
 
 /**
- * Turns every error into one response shape: { error: { statusCode, code, message, details? } }.
- *
- * Order matters: HttpExceptions (thrown by services, validation, guards, the
- * throttler, the body parser) keep their status. Only errors nobody handled
- * become a 500, which is logged once here and answered with a generic message
- * so internals never reach the client.
+ * Every error leaves as { error: { statusCode, code, message, details? } }. HttpExceptions keep
+ * their status; anything else is logged once here and answered with a generic 500.
  */
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -37,14 +33,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     const route = `${request.method} ${request.originalUrl}`;
     if (!(exception instanceof HttpException)) {
-      // A bug or an outage nobody handled: full stack, once.
       this.logger.error(
         `${route} failed`,
         exception instanceof Error ? exception.stack : String(exception),
       );
     } else if (body.error.statusCode >= 500) {
-      // Thrown on purpose (e.g. /ready while the database is down): one line, no stack,
-      // so a failing probe doesn't flood the logs.
+      // Deliberate (e.g. /ready while the database is down): one line, no stack.
       this.logger.warn(`${route} → ${body.error.statusCode} ${body.error.message}`);
     }
 
@@ -56,8 +50,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       return this.fromHttpException(exception);
     }
 
-    // Safety net: services should translate these themselves with a precise
-    // message (e.g. "Email already registered"), but a missed case must not be a 500.
+    // Safety net for Prisma errors a service didn't translate.
     if (isUniqueViolation(exception)) {
       return errorBody(HttpStatus.CONFLICT, 'CONFLICT', 'Resource already exists');
     }
@@ -84,8 +77,6 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
 
     const message = res.message ?? exception.message;
-    // A thrower can set a precise code and details:
-    // new ConflictException({ message, code: 'EMAIL_TAKEN' }).
     return errorBody(statusCode, res.code ?? statusCodeName(statusCode), message, res.details);
   }
 }
