@@ -13,15 +13,7 @@ import { PostsModule } from './posts/posts.module.js';
 import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 
 @Module({
-  imports: [
-    ConfigModule,
-    DatabaseModule,
-    // Global guards run in import order: auth first, so rate limits can count per user.
-    AuthModule,
-    RateLimitModule,
-    HealthModule,
-    PostsModule,
-  ],
+  imports: [ConfigModule, DatabaseModule, AuthModule, RateLimitModule, HealthModule, PostsModule],
   providers: [
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
     // Applies each route's @SerializeOptions({ schema }): unknown keys are dropped.
